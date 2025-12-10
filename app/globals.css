@@ -26,6 +26,10 @@
     /* Skeleton Animation Keyframes */
     --animate-skeleton-pulse: skeleton-pulse 1.5s ease-in-out infinite;
     --animate-skeleton-wave: skeleton-wave 1.5s ease-in-out infinite;
+
+    /* Toast Animation Keyframes (per motion-specs-sxtnt.md Part 4.3) */
+    --animate-toast-enter: toast-enter 300ms ease-out forwards;
+    --animate-toast-exit: toast-exit 200ms ease-in forwards;
 }
 
 /* Skeleton Loading Animations (per motion-specs-sxtnt.md Part 4.1) */
@@ -44,5 +48,28 @@
     }
     100% {
         transform: translateX(100%);
+    }
+}
+
+/* Toast Animations (per motion-specs-sxtnt.md Part 4.3) */
+@keyframes toast-enter {
+    0% {
+        opacity: 0;
+        transform: translateY(-100%);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes toast-exit {
+    0% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-20px);
     }
 }

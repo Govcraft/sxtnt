@@ -78,3 +78,17 @@ export {
   type LivingSummaryProps,
   type KeyDecision,
 } from "./living-summary";
+
+// Breadcrumb navigation
+export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./breadcrumb";
+
+// Toast notifications
+export {
+  ToastNotification,
+  ToastProvider,
+  ToastContainer,
+  useToast,
+  type Toast,
+  type ToastProps,
+  type ToastVariant,
+} from "./toast";
