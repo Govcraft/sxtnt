@@ -92,3 +92,16 @@ export {
   type ToastProps,
   type ToastVariant,
 } from "./toast";
+
+// Health indicators
+export {
+  HealthIndicator,
+  HealthIndicatorPanel,
+  HealthIndicatorSkeleton,
+  HealthIndicatorPanelSkeleton,
+  type HealthIndicatorProps,
+  type HealthIndicatorPanelProps,
+  type HealthIndicatorSkeletonProps,
+  type HealthTrend,
+  type TrendSentiment,
+} from "./health-indicator";
