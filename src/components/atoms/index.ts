@@ -102,3 +102,15 @@ export {
   type ProgressVariant,
   type ProgressSize,
 } from "./progress";
+export {
+  Skeleton,
+  SkeletonCard,
+  SkeletonTableRow,
+  SkeletonListItem,
+  type SkeletonProps,
+  type SkeletonCardProps,
+  type SkeletonTableRowProps,
+  type SkeletonListItemProps,
+  type SkeletonVariant,
+  type SkeletonAnimation,
+} from "./skeleton";

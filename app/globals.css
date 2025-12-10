@@ -22,4 +22,27 @@
     --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, 'Fira Code', monospace;
     --font-sans--font-feature-settings: "cv11";
+
+    /* Skeleton Animation Keyframes */
+    --animate-skeleton-pulse: skeleton-pulse 1.5s ease-in-out infinite;
+    --animate-skeleton-wave: skeleton-wave 1.5s ease-in-out infinite;
+}
+
+/* Skeleton Loading Animations (per motion-specs-sxtnt.md Part 4.1) */
+@keyframes skeleton-pulse {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+@keyframes skeleton-wave {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(100%);
+    }
 }
