@@ -9,6 +9,7 @@ import {
 } from '@/src/components/molecules'
 import { Badge } from '@/src/components/atoms/badge'
 import { Avatar } from '@/src/components/atoms/avatar'
+import { Skeleton, SkeletonTableRow } from '@/src/components/atoms/skeleton'
 
 const meta: Meta<typeof Table> = {
   title: 'Molecules/Table',
@@ -340,5 +341,135 @@ export const ContributorStats: Story = {
         </TableBody>
       </Table>
     )
+  },
+}
+
+// ============================================================================
+// Loading States
+// ============================================================================
+
+/**
+ * Table loading state using SkeletonTableRow component.
+ * Use this when fetching table data from the API.
+ */
+export const Loading: Story = {
+  render: () => (
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeader>Name</TableHeader>
+          <TableHeader>Email</TableHeader>
+          <TableHeader>Role</TableHeader>
+          <TableHeader>Status</TableHeader>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        <SkeletonTableRow columns={4} />
+        <SkeletonTableRow columns={4} />
+        <SkeletonTableRow columns={4} />
+        <SkeletonTableRow columns={4} />
+        <SkeletonTableRow columns={4} />
+      </TableBody>
+    </Table>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'Table loading state using the pre-composed SkeletonTableRow component.',
+      },
+    },
+  },
+}
+
+export const LoadingWithAvatars: Story = {
+  name: 'Loading: With Avatars',
+  render: () => (
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeader>Contributor</TableHeader>
+          <TableHeader className="text-right">Issues</TableHeader>
+          <TableHeader className="text-right">PRs</TableHeader>
+          <TableHeader className="text-right">Commits</TableHeader>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {[1, 2, 3, 4].map((i) => (
+          <TableRow key={i}>
+            <TableCell>
+              <div className="flex items-center gap-3">
+                <Skeleton variant="circular" width={32} height={32} />
+                <Skeleton variant="text" width={120} height={14} />
+              </div>
+            </TableCell>
+            <TableCell className="text-right">
+              <Skeleton variant="text" width={30} height={14} />
+            </TableCell>
+            <TableCell className="text-right">
+              <Skeleton variant="text" width={30} height={14} />
+            </TableCell>
+            <TableCell className="text-right">
+              <Skeleton variant="text" width={40} height={14} />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'Custom table skeleton with avatar placeholders for contributor-style tables.',
+      },
+    },
+  },
+}
+
+export const LoadingIssueList: Story = {
+  name: 'Loading: Issue List',
+  render: () => (
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeader>#</TableHeader>
+          <TableHeader>Title</TableHeader>
+          <TableHeader>Type</TableHeader>
+          <TableHeader>Demand</TableHeader>
+          <TableHeader>Reporter</TableHeader>
+          <TableHeader>Time</TableHeader>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {[1, 2, 3, 4, 5].map((i) => (
+          <TableRow key={i}>
+            <TableCell>
+              <Skeleton variant="text" width={40} height={14} />
+            </TableCell>
+            <TableCell>
+              <Skeleton variant="text" width="80%" height={14} />
+            </TableCell>
+            <TableCell>
+              <Skeleton variant="rounded" width={50} height={20} />
+            </TableCell>
+            <TableCell>
+              <Skeleton variant="rounded" width={50} height={20} />
+            </TableCell>
+            <TableCell>
+              <Skeleton variant="text" width={70} height={14} />
+            </TableCell>
+            <TableCell>
+              <Skeleton variant="text" width={50} height={14} />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'Skeleton matching the Issue List table structure with badges.',
+      },
+    },
   },
 }

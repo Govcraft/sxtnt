@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { ThemeCard } from '@/src/components/molecules/theme-card'
+import { Skeleton } from '@/src/components/atoms/skeleton'
 
 const meta: Meta<typeof ThemeCard> = {
   title: 'Molecules/ThemeCard',
@@ -152,4 +153,101 @@ export const ConfidenceLevels: Story = {
       />
     </div>
   ),
+}
+
+// ============================================================================
+// Loading States
+// ============================================================================
+
+/**
+ * Skeleton loading state matching the ThemeCard structure.
+ * Use this when loading theme data from the API.
+ */
+export const Loading: Story = {
+  render: () => (
+    <div
+      className="relative rounded-lg bg-white p-4 shadow-sm ring-1 ring-zinc-950/5 dark:bg-zinc-900 dark:ring-white/10"
+      role="status"
+      aria-label="Loading theme..."
+    >
+      {/* Header: Name and trend */}
+      <div className="flex items-start justify-between gap-3">
+        <Skeleton variant="text" width="50%" height={20} />
+        <Skeleton variant="rounded" width={70} height={20} />
+      </div>
+
+      {/* Description */}
+      <div className="mt-2">
+        <Skeleton variant="text" lines={2} />
+      </div>
+
+      {/* Keywords */}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Skeleton variant="rounded" width={50} height={20} />
+        <Skeleton variant="rounded" width={60} height={20} />
+        <Skeleton variant="rounded" width={45} height={20} />
+        <Skeleton variant="rounded" width={55} height={20} />
+      </div>
+
+      {/* Footer: Issue count and confidence */}
+      <div className="mt-3 flex items-center justify-between">
+        <Skeleton variant="text" width={80} height={14} />
+        <Skeleton variant="text" width={100} height={14} />
+      </div>
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'Skeleton loading state that matches the ThemeCard structure. Use when fetching theme data.',
+      },
+    },
+  },
+}
+
+export const LoadingGrid: Story = {
+  name: 'Loading: Theme Grid',
+  render: () => (
+    <div className="grid grid-cols-2 gap-4">
+      {[1, 2, 3, 4].map((i) => (
+        <div
+          key={i}
+          className="relative rounded-lg bg-white p-4 shadow-sm ring-1 ring-zinc-950/5 dark:bg-zinc-900 dark:ring-white/10"
+          role="status"
+          aria-label="Loading theme..."
+        >
+          <div className="flex items-start justify-between gap-3">
+            <Skeleton variant="text" width="50%" height={20} />
+            <Skeleton variant="rounded" width={70} height={20} />
+          </div>
+          <div className="mt-2">
+            <Skeleton variant="text" lines={2} />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Skeleton variant="rounded" width={50} height={20} />
+            <Skeleton variant="rounded" width={60} height={20} />
+            <Skeleton variant="rounded" width={45} height={20} />
+          </div>
+          <div className="mt-3 flex items-center justify-between">
+            <Skeleton variant="text" width={80} height={14} />
+            <Skeleton variant="text" width={100} height={14} />
+          </div>
+        </div>
+      ))}
+    </div>
+  ),
+  decorators: [
+    (Story) => (
+      <div className="w-[800px]">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: {
+    docs: {
+      description: {
+        story: 'Grid of skeleton cards for loading theme list views.',
+      },
+    },
+  },
 }

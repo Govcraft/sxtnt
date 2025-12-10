@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { IssueCard } from '@/src/components/molecules/issue-card'
+import { Skeleton } from '@/src/components/atoms/skeleton'
 
 const meta: Meta<typeof IssueCard> = {
   title: 'Molecules/IssueCard',
@@ -146,4 +147,111 @@ export const AllDemandLevels: Story = {
       />
     </div>
   ),
+}
+
+// ============================================================================
+// Loading States
+// ============================================================================
+
+/**
+ * Skeleton loading state matching the IssueCard structure.
+ * Use this when loading issue data from the API.
+ */
+export const Loading: Story = {
+  render: () => (
+    <div
+      className="relative rounded-lg bg-white p-4 shadow-sm ring-1 ring-zinc-950/5 dark:bg-zinc-900 dark:ring-white/10"
+      role="status"
+      aria-label="Loading issue..."
+    >
+      {/* Header: Issue number, title, demand signal */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          <Skeleton variant="circular" width={16} height={16} />
+          <div className="flex-1 space-y-1">
+            <Skeleton variant="text" width="70%" height={16} />
+          </div>
+        </div>
+        <Skeleton variant="rounded" width={48} height={20} />
+      </div>
+
+      {/* Metadata row */}
+      <div className="mt-2 flex items-center gap-2">
+        <Skeleton variant="text" width={80} height={12} />
+        <Skeleton variant="text" width={60} height={12} />
+      </div>
+
+      {/* Summary snippet */}
+      <div className="mt-3">
+        <Skeleton variant="text" lines={2} />
+      </div>
+
+      {/* Footer: engagement metrics and reporter */}
+      <div className="mt-3 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Skeleton variant="text" width={40} height={14} />
+          <Skeleton variant="text" width={40} height={14} />
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton variant="circular" width={20} height={20} />
+          <Skeleton variant="text" width={60} height={12} />
+        </div>
+      </div>
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'Skeleton loading state that matches the IssueCard structure. Use when fetching issue data.',
+      },
+    },
+  },
+}
+
+export const LoadingList: Story = {
+  name: 'Loading: Multiple Cards',
+  render: () => (
+    <div className="space-y-4">
+      {[1, 2, 3].map((i) => (
+        <div
+          key={i}
+          className="relative rounded-lg bg-white p-4 shadow-sm ring-1 ring-zinc-950/5 dark:bg-zinc-900 dark:ring-white/10"
+          role="status"
+          aria-label="Loading issue..."
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-1 items-start gap-2">
+              <Skeleton variant="circular" width={16} height={16} />
+              <Skeleton variant="text" width="70%" height={16} />
+            </div>
+            <Skeleton variant="rounded" width={48} height={20} />
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <Skeleton variant="text" width={80} height={12} />
+            <Skeleton variant="text" width={60} height={12} />
+          </div>
+          <div className="mt-3">
+            <Skeleton variant="text" lines={2} />
+          </div>
+          <div className="mt-3 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Skeleton variant="text" width={40} height={14} />
+              <Skeleton variant="text" width={40} height={14} />
+            </div>
+            <div className="flex items-center gap-2">
+              <Skeleton variant="circular" width={20} height={20} />
+              <Skeleton variant="text" width={60} height={12} />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'Multiple skeleton cards for list loading states.',
+      },
+    },
+  },
 }

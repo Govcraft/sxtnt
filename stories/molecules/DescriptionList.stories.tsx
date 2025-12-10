@@ -6,6 +6,7 @@ import {
 } from '@/src/components/molecules'
 import { Badge } from '@/src/components/atoms/badge'
 import { TextLink } from '@/src/components/atoms/text'
+import { Skeleton } from '@/src/components/atoms/skeleton'
 
 const meta: Meta<typeof DescriptionList> = {
   title: 'Molecules/DescriptionList',
@@ -234,4 +235,158 @@ export const GoalDetails: Story = {
       </DescriptionList>
     </div>
   ),
+}
+
+// ============================================================================
+// Loading States
+// ============================================================================
+
+/**
+ * Skeleton loading state for DescriptionList.
+ * Use this when fetching details data from the API.
+ */
+export const Loading: Story = {
+  render: () => (
+    <DescriptionList className="w-96" role="status" aria-label="Loading details...">
+      <DescriptionTerm>
+        <Skeleton variant="text" width={60} height={14} />
+      </DescriptionTerm>
+      <DescriptionDetails>
+        <Skeleton variant="text" width={120} height={14} />
+      </DescriptionDetails>
+
+      <DescriptionTerm>
+        <Skeleton variant="text" width={50} height={14} />
+      </DescriptionTerm>
+      <DescriptionDetails>
+        <Skeleton variant="text" width={150} height={14} />
+      </DescriptionDetails>
+
+      <DescriptionTerm>
+        <Skeleton variant="text" width={40} height={14} />
+      </DescriptionTerm>
+      <DescriptionDetails>
+        <Skeleton variant="text" width={100} height={14} />
+      </DescriptionDetails>
+
+      <DescriptionTerm>
+        <Skeleton variant="text" width={70} height={14} />
+      </DescriptionTerm>
+      <DescriptionDetails>
+        <Skeleton variant="rounded" width={60} height={20} />
+      </DescriptionDetails>
+    </DescriptionList>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'Skeleton loading state for description list data.',
+      },
+    },
+  },
+}
+
+export const LoadingIssueDetails: Story = {
+  name: 'Loading: Issue Details',
+  render: () => (
+    <div className="w-[28rem] rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
+      <Skeleton variant="text" width={100} height={18} className="mb-4" />
+      <DescriptionList role="status" aria-label="Loading issue details...">
+        <DescriptionTerm>
+          <Skeleton variant="text" width={50} height={14} />
+        </DescriptionTerm>
+        <DescriptionDetails>
+          <Skeleton variant="rounded" width={60} height={20} />
+        </DescriptionDetails>
+
+        <DescriptionTerm>
+          <Skeleton variant="text" width={40} height={14} />
+        </DescriptionTerm>
+        <DescriptionDetails>
+          <Skeleton variant="rounded" width={50} height={20} />
+        </DescriptionDetails>
+
+        <DescriptionTerm>
+          <Skeleton variant="text" width={90} height={14} />
+        </DescriptionTerm>
+        <DescriptionDetails>
+          <Skeleton variant="rounded" width={50} height={20} />
+        </DescriptionDetails>
+
+        <DescriptionTerm>
+          <Skeleton variant="text" width={50} height={14} />
+        </DescriptionTerm>
+        <DescriptionDetails>
+          <Skeleton variant="text" width={120} height={14} />
+        </DescriptionDetails>
+
+        <DescriptionTerm>
+          <Skeleton variant="text" width={60} height={14} />
+        </DescriptionTerm>
+        <DescriptionDetails>
+          <Skeleton variant="text" width={80} height={14} />
+        </DescriptionDetails>
+
+        <DescriptionTerm>
+          <Skeleton variant="text" width={55} height={14} />
+        </DescriptionTerm>
+        <DescriptionDetails>
+          <Skeleton variant="text" width={70} height={14} />
+        </DescriptionDetails>
+
+        <DescriptionTerm>
+          <Skeleton variant="text" width={65} height={14} />
+        </DescriptionTerm>
+        <DescriptionDetails>
+          <Skeleton variant="text" width={90} height={14} />
+        </DescriptionDetails>
+      </DescriptionList>
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'Skeleton matching the Issue Details structure.',
+      },
+    },
+  },
+}
+
+export const LoadingWithBadges: Story = {
+  name: 'Loading: With Badges',
+  render: () => (
+    <DescriptionList className="w-96" role="status" aria-label="Loading details...">
+      <DescriptionTerm>
+        <Skeleton variant="text" width={50} height={14} />
+      </DescriptionTerm>
+      <DescriptionDetails>
+        <Skeleton variant="rounded" width={60} height={20} />
+      </DescriptionDetails>
+
+      <DescriptionTerm>
+        <Skeleton variant="text" width={60} height={14} />
+      </DescriptionTerm>
+      <DescriptionDetails>
+        <Skeleton variant="rounded" width={50} height={20} />
+      </DescriptionDetails>
+
+      <DescriptionTerm>
+        <Skeleton variant="text" width={40} height={14} />
+      </DescriptionTerm>
+      <DescriptionDetails>
+        <div className="flex gap-2">
+          <Skeleton variant="rounded" width={60} height={20} />
+          <Skeleton variant="rounded" width={50} height={20} />
+          <Skeleton variant="rounded" width={70} height={20} />
+        </div>
+      </DescriptionDetails>
+    </DescriptionList>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'Skeleton with badge placeholders for tag-style details.',
+      },
+    },
+  },
 }

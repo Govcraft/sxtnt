@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { LivingSummary } from '@/src/components/molecules/living-summary'
+import { Skeleton } from '@/src/components/atoms/skeleton'
 
 const meta: Meta<typeof LivingSummary> = {
   title: 'Molecules/LivingSummary',
@@ -192,4 +193,122 @@ export const ConfidenceLevels: Story = {
       />
     </div>
   ),
+}
+
+// ============================================================================
+// Loading States
+// ============================================================================
+
+/**
+ * Skeleton loading state matching the LivingSummary structure.
+ * Use this when the AI is generating or updating the summary.
+ */
+export const Loading: Story = {
+  render: () => (
+    <div
+      className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800"
+      role="status"
+      aria-label="Loading summary..."
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
+        <div className="flex items-center gap-2">
+          <Skeleton variant="circular" width={20} height={20} />
+          <Skeleton variant="text" width={100} height={16} />
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton variant="text" width={60} height={12} />
+          <Skeleton variant="circular" width={16} height={16} />
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="p-4 space-y-4">
+        {/* Current State */}
+        <div>
+          <Skeleton variant="text" width={100} height={12} />
+          <div className="mt-2">
+            <Skeleton variant="text" lines={3} />
+          </div>
+        </div>
+
+        {/* Blockers section */}
+        <div>
+          <Skeleton variant="text" width={60} height={12} />
+          <div className="mt-2 space-y-2">
+            <div className="flex items-center gap-2">
+              <Skeleton variant="circular" width={16} height={16} />
+              <Skeleton variant="text" width="80%" height={14} />
+            </div>
+          </div>
+        </div>
+
+        {/* Key Decisions section */}
+        <div>
+          <Skeleton variant="text" width={100} height={12} />
+          <div className="mt-2 space-y-2">
+            <div className="flex items-center gap-2">
+              <Skeleton variant="circular" width={16} height={16} />
+              <Skeleton variant="text" width="70%" height={14} />
+            </div>
+            <div className="flex items-center gap-2">
+              <Skeleton variant="circular" width={16} height={16} />
+              <Skeleton variant="text" width="60%" height={14} />
+            </div>
+          </div>
+        </div>
+
+        {/* Related Issues */}
+        <div className="flex items-center gap-2">
+          <Skeleton variant="text" width={80} height={12} />
+          <div className="flex gap-1">
+            <Skeleton variant="rounded" width={40} height={20} />
+            <Skeleton variant="rounded" width={40} height={20} />
+            <Skeleton variant="rounded" width={40} height={20} />
+          </div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-2 dark:border-zinc-700">
+        <Skeleton variant="text" width={120} height={12} />
+        <Skeleton variant="text" width={80} height={12} />
+      </div>
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'Skeleton loading state for when the AI is generating or updating the living summary.',
+      },
+    },
+  },
+}
+
+export const LoadingCompact: Story = {
+  name: 'Loading: Compact',
+  render: () => (
+    <div
+      className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800"
+      role="status"
+      aria-label="Loading summary..."
+    >
+      <div className="flex items-center gap-2 mb-3">
+        <Skeleton variant="circular" width={20} height={20} />
+        <Skeleton variant="text" width={100} height={16} />
+      </div>
+      <Skeleton variant="text" lines={2} />
+      <div className="mt-3 flex items-center gap-2">
+        <Skeleton variant="text" width={80} height={12} />
+        <Skeleton variant="text" width={60} height={12} />
+      </div>
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story: 'Compact skeleton for collapsed summary loading state.',
+      },
+    },
+  },
 }
