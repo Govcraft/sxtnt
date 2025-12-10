@@ -1,0 +1,39 @@
+// Organisms - Complex composed UI components
+
+// Re-export Catalyst layout components from atoms
+export {
+  Sidebar,
+  SidebarHeader,
+  SidebarBody,
+  SidebarFooter,
+  SidebarSection,
+  SidebarDivider,
+  SidebarSpacer,
+  SidebarHeading,
+  SidebarItem,
+  SidebarLabel,
+} from "@/src/components/atoms";
+
+// sxtnt organisms
+export {
+  SearchCommandPalette,
+  type SearchCommandPaletteProps,
+  type SearchResult,
+  type SearchResultType,
+  type QuickAction,
+} from "./search-command-palette";
+
+export {
+  ApplicationShell,
+  type ApplicationShellProps,
+  type Repository,
+  type UserInfo,
+} from "./application-shell";
+
+export {
+  TriageQueue,
+  type TriageQueueProps,
+  type TriageIssue,
+  type BulkAction,
+  createDefaultBulkActions,
+} from "./triage-queue";

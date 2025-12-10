@@ -1,0 +1,119 @@
+/**
+ * sxtnt Dark Theme Semantic Tokens
+ *
+ * Maps primitives to semantic meanings for dark mode
+ */
+
+[data-theme="dark"],
+.dark {
+  /* ==========================================================================
+     Surface Colors
+     ========================================================================== */
+  --surface-primary: var(--color-slate-900);
+  --surface-secondary: var(--color-slate-800);
+  --surface-tertiary: var(--color-slate-700);
+  --surface-invert: var(--color-white);
+
+  /* ==========================================================================
+     Text Colors
+     ========================================================================== */
+  --text-primary: var(--color-slate-50);
+  --text-secondary: var(--color-slate-300);
+  --text-tertiary: var(--color-slate-400);
+  --text-muted: var(--color-slate-500);
+  --text-invert: var(--color-slate-900);
+
+  /* ==========================================================================
+     Action Colors
+     ========================================================================== */
+  --action-primary: var(--color-blue-500);
+  --action-primary-hover: var(--color-blue-400);
+  --action-primary-pressed: var(--color-blue-600);
+  --action-secondary: var(--color-slate-700);
+  --action-secondary-hover: var(--color-slate-600);
+  --action-destructive: var(--color-red-500);
+  --action-destructive-hover: var(--color-red-400);
+
+  /* ==========================================================================
+     Status Colors
+     ========================================================================== */
+
+  /* Success */
+  --status-success-bg: var(--color-green-950);
+  --status-success-text: var(--color-green-300);
+  --status-success-border: var(--color-green-800);
+  --status-success-icon: var(--color-green-400);
+
+  /* Warning */
+  --status-warning-bg: var(--color-amber-950);
+  --status-warning-text: var(--color-amber-300);
+  --status-warning-border: var(--color-amber-800);
+  --status-warning-icon: var(--color-amber-400);
+
+  /* Error */
+  --status-error-bg: var(--color-red-950);
+  --status-error-text: var(--color-red-300);
+  --status-error-border: var(--color-red-800);
+  --status-error-icon: var(--color-red-400);
+
+  /* Info */
+  --status-info-bg: var(--color-blue-950);
+  --status-info-text: var(--color-blue-300);
+  --status-info-border: var(--color-blue-800);
+  --status-info-icon: var(--color-blue-400);
+
+  /* ==========================================================================
+     Demand Signal Colors (sxtnt-specific)
+     ========================================================================== */
+
+  /* HIGH demand */
+  --signal-high-bg: var(--color-red-950);
+  --signal-high-text: var(--color-red-300);
+  --signal-high-border: var(--color-red-800);
+
+  /* MEDIUM demand */
+  --signal-medium-bg: var(--color-amber-950);
+  --signal-medium-text: var(--color-amber-300);
+  --signal-medium-border: var(--color-amber-800);
+
+  /* LOW demand */
+  --signal-low-bg: var(--color-slate-800);
+  --signal-low-text: var(--color-slate-400);
+  --signal-low-border: var(--color-slate-700);
+
+  /* ==========================================================================
+     Trend Indicator Colors
+     ========================================================================== */
+
+  /* Growing trend */
+  --trend-growing-text: var(--color-green-400);
+  --trend-growing-icon: var(--color-green-400);
+
+  /* Stable trend */
+  --trend-stable-text: var(--color-slate-400);
+  --trend-stable-icon: var(--color-slate-500);
+
+  /* Declining trend */
+  --trend-declining-text: var(--color-blue-400);
+  --trend-declining-icon: var(--color-blue-400);
+
+  /* ==========================================================================
+     AI/Confidence Colors
+     ========================================================================== */
+  --ai-indicator-bg: var(--color-violet-950);
+  --ai-indicator-text: var(--color-violet-300);
+  --ai-indicator-border: var(--color-violet-800);
+  --ai-indicator-icon: var(--color-violet-400);
+
+  --confidence-high: var(--color-green-400);
+  --confidence-medium: var(--color-amber-400);
+  --confidence-low: var(--color-slate-500);
+
+  /* ==========================================================================
+     Border Colors
+     ========================================================================== */
+  --border-default: var(--color-slate-700);
+  --border-strong: var(--color-slate-600);
+  --border-subtle: var(--color-slate-800);
+  --border-focus: var(--color-blue-400);
+}
