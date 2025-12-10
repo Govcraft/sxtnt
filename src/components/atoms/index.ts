@@ -114,3 +114,9 @@ export {
   type SkeletonVariant,
   type SkeletonAnimation,
 } from "./skeleton";
+export {
+  Tooltip,
+  TooltipTrigger,
+  type TooltipProps,
+  type TooltipPlacement,
+} from "./tooltip";
