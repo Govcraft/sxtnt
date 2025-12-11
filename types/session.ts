@@ -7,26 +7,22 @@
 import 'next-auth'
 import '@auth/core/jwt'
 
-import type { DefaultSession } from 'next-auth'
-
 export interface SessionUser {
   id: string
-  name: string
-  email: string
-  image: string
+  name?: string | null
+  email?: string | null
+  image?: string | null
   githubId: number
   username: string
 }
 
-export interface AppSession extends DefaultSession {
-  user: SessionUser
-  accessToken: string
-  refreshToken?: string
-  expiresAt?: number
-}
-
 declare module 'next-auth' {
-  interface Session extends AppSession {}
+  interface Session {
+    user: SessionUser
+    accessToken: string
+    refreshToken?: string
+    expiresAt?: number
+  }
 }
 
 declare module '@auth/core/jwt' {
