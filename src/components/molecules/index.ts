@@ -164,3 +164,11 @@ export {
   type UserMenuCallbacks,
   type UserMenuLinks,
 } from "./user-menu-dropdown";
+
+// Repository selector
+export {
+  RepositorySelector,
+  RepositorySelectorSkeleton,
+  type RepositorySelectorProps,
+  type RepositorySelectorRepository,
+} from "./repository-selector";
