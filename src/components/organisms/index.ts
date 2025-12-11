@@ -81,3 +81,15 @@ export {
   type SuggestedIssue,
   type ActivityEntry,
 } from "./goal-detail-page";
+
+export {
+  TriageView,
+  TriageViewSkeleton,
+  type TriageViewProps,
+  type TriageViewSkeletonProps,
+  type TriageViewIssue,
+  type TriageViewIssueDetail,
+  type TriageViewProgress,
+  type TriageViewFilter,
+  type TriageViewSort,
+} from "./triage-view";
