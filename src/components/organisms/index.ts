@@ -58,3 +58,26 @@ export {
   type Goal,
   type TrendDataPoint,
 } from "./theme-detail-page";
+
+export {
+  RoadmapPage,
+  RoadmapPageSkeleton,
+  type RoadmapPageProps,
+  type RoadmapPageSkeletonProps,
+  type Goal as RoadmapGoal,
+  type GoalSortOption,
+  type GoalFilterOption,
+  type RoadmapViewMode,
+} from "./roadmap-page";
+
+export {
+  GoalDetailPage,
+  GoalDetailPageSkeleton,
+  type GoalDetailPageProps,
+  type GoalDetailPageSkeletonProps,
+  type LinkedIssue,
+  type LinkedPullRequest,
+  type Blocker,
+  type SuggestedIssue,
+  type ActivityEntry,
+} from "./goal-detail-page";
