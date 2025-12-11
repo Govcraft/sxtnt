@@ -5,7 +5,7 @@ const config: StorybookConfig = {
     '../stories/**/*.mdx',
     '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)',
   ],
-  addons: [],
+  addons: ['@storybook/addon-vitest'],
   framework: '@storybook/nextjs-vite',
   staticDirs: ['../public'],
   docs: {},

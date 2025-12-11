@@ -29,6 +29,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
+    "@storybook/addon-vitest": "^10.1.6",
     "@storybook/nextjs-vite": "^10.1.5",
     "@storybook/react": "^10.1.6",
     "@types/node": "^20",
@@ -40,6 +41,10 @@
     "storybook": "^10.1.5",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vite": "^7.2.7"
+    "vite": "^7.2.7",
+    "vitest": "^4.0.15",
+    "playwright": "^1.57.0",
+    "@vitest/browser-playwright": "^4.0.15",
+    "@vitest/coverage-v8": "^4.0.15"
   }
 }
