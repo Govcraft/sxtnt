@@ -154,3 +154,13 @@ export {
   type FormModalProps,
   type SelectionModalProps,
 } from "./modal-composer";
+
+// User menu dropdown
+export {
+  UserMenuDropdown,
+  UserMenuDropdownSkeleton,
+  type UserMenuDropdownProps,
+  type UserMenuUser,
+  type UserMenuCallbacks,
+  type UserMenuLinks,
+} from "./user-menu-dropdown";
