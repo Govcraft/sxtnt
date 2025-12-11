@@ -9,14 +9,19 @@ import { auth } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { getGitHubClient } from '@/lib/github/client'
 import { getRepositoryIssues } from '@/lib/github/issues'
+import { getRepositoryLabels, getRepositoryCollaborators } from '@/lib/github/repositories'
 import { getCurrentRepository } from '@/app/actions/repository'
-import { mockAIAnalysis } from '@/lib/github/mock-ai'
+import { analyzeIssuesBatch } from '@/lib/ai'
 import { TriageViewWrapper, type AIAnalysis } from './triage-view-wrapper'
 import { TriageEmpty } from '@/src/components/molecules/empty-state'
 import type { PriorityLevel } from '@/src/components/molecules/priority-signal-panel'
-import type { DemandLevel } from '@/src/components/atoms/demand-badge'
 
-export default async function IssuesPage() {
+interface PageProps {
+  searchParams: Promise<{ selected?: string; theme?: string }>
+}
+
+export default async function IssuesPage({ searchParams }: PageProps) {
+  const { selected: selectedIssueNumber } = await searchParams
   const session = await auth()
   if (!session?.accessToken) redirect('/')
 
@@ -31,7 +36,16 @@ export default async function IssuesPage() {
 
   const [owner, repo] = currentRepo.split('/')
   const client = getGitHubClient(session.accessToken)
-  const issues = await getRepositoryIssues(client, owner, repo)
+
+  // Fetch data in parallel
+  const [issues, availableLabels, collaborators] = await Promise.all([
+    getRepositoryIssues(client, owner, repo),
+    getRepositoryLabels(client, owner, repo),
+    getRepositoryCollaborators(client, owner, repo),
+  ])
+
+  // Run AI analysis on all issues
+  const aiAnalysisMap = await analyzeIssuesBatch(issues, availableLabels)
 
   // Map app PriorityLevel to TriageView PriorityLevel
   // (TriageView doesn't have 'critical', so map it to 'high')
@@ -40,45 +54,34 @@ export default async function IssuesPage() {
     return priority as PriorityLevel
   }
 
-  // Generate mock AI analysis for each issue
+  // Transform AI analysis to the format expected by TriageViewWrapper
   const analysisMap = new Map<number, AIAnalysis>()
   for (const issue of issues) {
-    const mockAnalysis = mockAIAnalysis(issue)
-    analysisMap.set(issue.number, {
-      priority: mapPriority(mockAnalysis.priority),
-      priorityScore: mockAnalysis.priorityScore,
-      priorityConfidence: mockAnalysis.confidence,
-      demandSignal: mockAnalysis.demandSignal as DemandLevel,
-      summary: mockAnalysis.summary,
-      blockers: mockAnalysis.blockers,
-      relatedIssues: mockAnalysis.relatedIssues.map((r) => ({
-        number: r.number,
-        title: r.title,
-        status: r.status as 'open' | 'closed',
-        matchPercentage: r.matchPercentage,
-      })),
-      themeName: mockAnalysis.themeName,
-      themeId: mockAnalysis.themeId,
-    })
+    const aiAnalysis = aiAnalysisMap.get(issue.number)
+    if (aiAnalysis) {
+      analysisMap.set(issue.number, {
+        priority: mapPriority(aiAnalysis.priority),
+        priorityScore: aiAnalysis.priorityScore,
+        priorityConfidence: aiAnalysis.confidence,
+        demandSignal: aiAnalysis.demandSignal,
+        summary: aiAnalysis.summary,
+        blockers: aiAnalysis.blockers,
+        relatedIssues: [], // Related issues require separate lookup
+        themeName: aiAnalysis.suggestedLabels[0],
+        themeId: aiAnalysis.suggestedLabels[0] ? `theme-${aiAnalysis.suggestedLabels[0]}` : undefined,
+      })
+    }
   }
 
-  // Mock available labels (in real app, fetch from GitHub)
-  const availableLabels = [
-    'bug',
-    'enhancement',
-    'documentation',
-    'good first issue',
-    'help wanted',
-    'priority: high',
-    'priority: medium',
-    'priority: low',
-    'triaged',
-  ]
+  // Add current user to assignees if not already present
+  const availableAssignees = collaborators.some(c => c.username === session.user.username)
+    ? collaborators
+    : [{ username: session.user.username, name: session.user.name ?? undefined }, ...collaborators]
 
-  // Mock available assignees (in real app, fetch from GitHub)
-  const availableAssignees = [
-    { username: session.user.username, name: session.user.name ?? undefined },
-  ]
+  // Find initial selected issue by number if provided
+  const initialSelectedId = selectedIssueNumber
+    ? issues.find((i) => i.number === Number(selectedIssueNumber))?.id?.toString()
+    : undefined
 
   return (
     <TriageViewWrapper
@@ -88,6 +91,7 @@ export default async function IssuesPage() {
       repositoryName={repo}
       availableLabels={availableLabels}
       availableAssignees={availableAssignees}
+      initialSelectedId={initialSelectedId}
     />
   )
 }

@@ -102,6 +102,10 @@ export interface ApplicationShellProps {
   recentSearches?: string[];
   /** Recent search selection handler */
   onRecentSearchSelect?: (search: string) => void;
+  /** Clear individual recent search handler */
+  onClearRecentSearch?: (search: string) => void;
+  /** Clear all recent searches handler */
+  onClearAllRecentSearches?: () => void;
   /** Quick actions for search palette */
   searchQuickActions?: QuickAction[];
   /** Whether search is loading */
@@ -162,6 +166,8 @@ export function ApplicationShell({
   onSearchResultSelect,
   recentSearches = [],
   onRecentSearchSelect,
+  onClearRecentSearch,
+  onClearAllRecentSearches,
   searchQuickActions = [],
   searchLoading = false,
   onConnectRepository,
@@ -238,6 +244,8 @@ export function ApplicationShell({
           setSearchOpen(false);
         }}
         onRecentSearchSelect={onRecentSearchSelect}
+        onClearRecentSearch={onClearRecentSearch}
+        onClearAllRecentSearches={onClearAllRecentSearches}
         loading={searchLoading}
       />
 

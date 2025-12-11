@@ -9,6 +9,7 @@ import { auth, signOut } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { getGitHubClient } from '@/lib/github/client'
 import { getUserRepositories } from '@/lib/github/repositories'
+import { getSettings } from '@/app/actions/settings'
 import { SettingsWrapper, type UserData, type RepositoryData } from './settings-wrapper'
 
 export default async function SettingsPage() {
@@ -18,7 +19,10 @@ export default async function SettingsPage() {
   }
 
   const client = getGitHubClient(session.accessToken)
-  const repositories = await getUserRepositories(client)
+  const [repositories, settings] = await Promise.all([
+    getUserRepositories(client),
+    getSettings(),
+  ])
 
   const user: UserData = {
     name: session.user.name ?? session.user.username,
@@ -28,13 +32,14 @@ export default async function SettingsPage() {
 
   const repoData: RepositoryData[] = repositories.map((repo) => ({
     fullName: repo.fullName,
-    lastSync: undefined, // Would come from database in real app
+    lastSync: undefined,
   }))
 
   return (
     <SettingsWrapper
       user={user}
       repositories={repoData}
+      initialSettings={settings}
       signOutAction={async () => {
         'use server'
         await signOut({ redirectTo: '/' })

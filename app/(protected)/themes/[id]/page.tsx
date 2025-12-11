@@ -10,7 +10,7 @@ import { redirect, notFound } from 'next/navigation'
 import { getGitHubClient } from '@/lib/github/client'
 import { getRepositoryIssues } from '@/lib/github/issues'
 import { getCurrentRepository } from '@/app/actions/repository'
-import { mockThemes } from '@/lib/github/mock-ai'
+import { detectThemes } from '@/lib/ai'
 import {
   ThemeDetailWrapper,
   type ThemeDetailData,
@@ -35,18 +35,18 @@ export default async function ThemeDetailPage({ params }: Props) {
   const client = getGitHubClient(session.accessToken)
   const issues = await getRepositoryIssues(client, owner, repo)
 
-  // Generate mock themes from issues
-  const rawThemes = mockThemes(issues)
+  // Detect themes using AI
+  const detectedThemes = await detectThemes(issues)
 
   // Find the specific theme
-  const theme = rawThemes.find((t) => t.id === id)
+  const theme = detectedThemes.find((t) => t.id === id)
   if (!theme) {
     notFound()
   }
 
   // Get issues for this theme
   const themeIssues: IssueForTheme[] = issues
-    .filter((issue) => theme.issueIds.includes(issue.id.toString()))
+    .filter((issue) => theme.issueNumbers.includes(issue.number))
     .map((issue) => ({
       number: issue.number,
       title: issue.title,
@@ -55,7 +55,7 @@ export default async function ThemeDetailPage({ params }: Props) {
     }))
 
   // Get related themes (excluding current)
-  const relatedThemes: ThemeDetailData[] = rawThemes
+  const relatedThemes: ThemeDetailData[] = detectedThemes
     .filter((t) => t.id !== id)
     .slice(0, 3)
     .map((t) => ({
@@ -66,7 +66,7 @@ export default async function ThemeDetailPage({ params }: Props) {
       trend: t.trend,
       confidence: t.confidence,
       keywords: t.keywords,
-      issueIds: t.issueIds,
+      issueIds: t.issueNumbers.map(n => n.toString()),
     }))
 
   const themeData: ThemeDetailData = {
@@ -77,7 +77,7 @@ export default async function ThemeDetailPage({ params }: Props) {
     trend: theme.trend,
     confidence: theme.confidence,
     keywords: theme.keywords,
-    issueIds: theme.issueIds,
+    issueIds: theme.issueNumbers.map(n => n.toString()),
   }
 
   return (

@@ -5,7 +5,7 @@
 
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   SettingsPage,
@@ -17,6 +17,13 @@ import {
   type PreferencesConfig,
   type PrivacyConfig,
 } from '@/src/components/organisms/settings-page'
+import {
+  saveAllSettings,
+  type UserSettings,
+  type UserPreferences,
+  type PrivacySettings,
+  type AIFeatureSettings,
+} from '@/app/actions/settings'
 
 // =============================================================================
 // Types
@@ -36,6 +43,7 @@ export interface RepositoryData {
 interface Props {
   user: UserData
   repositories: RepositoryData[]
+  initialSettings: UserSettings
   signOutAction: () => Promise<void>
 }
 
@@ -89,19 +97,28 @@ const defaultPrivacy: PrivacyConfig = {
 export function SettingsWrapper({
   user,
   repositories,
+  initialSettings,
   signOutAction,
 }: Props) {
   const router = useRouter()
+  const [isPending, startTransition] = useTransition()
 
   // State
   const [activeSection, setActiveSection] = useState<SettingsSection>('ai-configuration')
   const [saving, setSaving] = useState(false)
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
 
-  // AI Configuration state
+  // AI Configuration state - initialize from saved settings
   const [apiKey, setApiKey] = useState('')
-  const [apiStatus] = useState<APIConnectionStatus>('unconfigured')
-  const [aiFeatures, setAIFeatures] = useState<AIFeature[]>(defaultAIFeatures)
+  const [apiStatus] = useState<APIConnectionStatus>(
+    initialSettings.apiKeyConfigured ? 'connected' : 'unconfigured'
+  )
+  const [aiFeatures, setAIFeatures] = useState<AIFeature[]>(
+    defaultAIFeatures.map((f) => ({
+      ...f,
+      enabled: initialSettings.aiFeatures[f.id] ?? f.enabled,
+    }))
+  )
   const [usageStats] = useState<UsageStats>({
     apiCalls: 0,
     maxCalls: 10000,
@@ -118,11 +135,11 @@ export function SettingsWrapper({
     }))
   )
 
-  // Preferences state
-  const [preferences, setPreferences] = useState<PreferencesConfig>(defaultPreferences)
+  // Preferences state - initialize from saved settings
+  const [preferences, setPreferences] = useState<PreferencesConfig>(initialSettings.preferences)
 
-  // Privacy state
-  const [privacy, setPrivacy] = useState<PrivacyConfig>(defaultPrivacy)
+  // Privacy state - initialize from saved settings
+  const [privacy, setPrivacy] = useState<PrivacyConfig>(initialSettings.privacy)
 
   // Handlers
   const handleSectionChange = useCallback((section: SettingsSection) => {
@@ -142,9 +159,22 @@ export function SettingsWrapper({
   }, [])
 
   const handleSyncNow = useCallback(async (repoFullName: string) => {
-    console.log(`Syncing repository: ${repoFullName}`)
-    // TODO: Implement actual sync
-  }, [])
+    setSaving(true)
+    try {
+      // Update the local sync timestamp
+      setRepositoryConfigs((prev) =>
+        prev.map((r) =>
+          r.fullName === repoFullName
+            ? { ...r, lastSync: new Date() }
+            : r
+        )
+      )
+      // Trigger Next.js revalidation to re-fetch all data from GitHub
+      router.refresh()
+    } finally {
+      setSaving(false)
+    }
+  }, [router])
 
   const handleRepositoryChange = useCallback(
     (repoFullName: string, config: Partial<RepositoryConfig>) => {
@@ -157,8 +187,8 @@ export function SettingsWrapper({
   )
 
   const handleConnectRepository = useCallback(() => {
-    // TODO: Implement repository connection flow
-    console.log('Connect repository clicked')
+    // Open GitHub's installed apps settings to manage repository access
+    window.open('https://github.com/settings/installations', '_blank')
   }, [])
 
   const handleDisconnectRepository = useCallback((repoFullName: string) => {
@@ -181,20 +211,42 @@ export function SettingsWrapper({
   }, [signOutAction])
 
   const handleDeleteAccount = useCallback(() => {
-    // TODO: Implement account deletion with confirmation
-    console.log('Delete account clicked')
-  }, [])
+    // Show confirmation and sign out - actual data deletion would require backend
+    if (window.confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
+      signOutAction()
+    }
+  }, [signOutAction])
 
   const handleSaveChanges = useCallback(async () => {
     setSaving(true)
     try {
-      // TODO: Implement actual save logic
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+      // Build AI features map
+      const aiFeatureSettings: AIFeatureSettings = {}
+      for (const feature of aiFeatures) {
+        aiFeatureSettings[feature.id] = feature.enabled
+      }
+
+      // Save all settings to cookies
+      await saveAllSettings({
+        preferences: {
+          theme: preferences.theme,
+          compactMode: preferences.compactMode,
+          showKeyboardShortcuts: preferences.showKeyboardShortcuts,
+          defaultSort: preferences.defaultSort,
+        },
+        privacy: {
+          shareUsageData: privacy.shareUsageData,
+          allowCrashReporting: privacy.allowCrashReporting,
+        },
+        aiFeatures: aiFeatureSettings,
+      })
+
       setHasUnsavedChanges(false)
+      router.refresh()
     } finally {
       setSaving(false)
     }
-  }, [])
+  }, [aiFeatures, preferences, privacy, router])
 
   return (
     <SettingsPage

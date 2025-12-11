@@ -77,8 +77,8 @@ export function ThemesListWrapper({
   }, [router])
 
   const handleNewTheme = useCallback(() => {
-    // TODO: Implement new theme creation
-    console.log('New theme creation not implemented yet')
+    // Themes are auto-generated from labels - prompt user to add label in GitHub
+    alert('Themes are automatically generated from GitHub labels.\n\nTo create a new theme, add a new label to your repository in GitHub and assign it to related issues.')
   }, [])
 
   const handleSortChange = useCallback((sort: ThemeSortOption) => {
@@ -95,8 +95,7 @@ export function ThemesListWrapper({
   }, [router])
 
   const handleLearnMore = useCallback(() => {
-    // TODO: Implement learn more modal/page
-    console.log('Learn more not implemented yet')
+    window.open('https://github.com/rodzilla/sxtnt#themes', '_blank')
   }, [])
 
   return (

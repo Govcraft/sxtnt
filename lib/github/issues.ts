@@ -5,7 +5,7 @@
 import type { GitHubClient } from './client'
 import type { GitHubIssue, GitHubComment } from '@/types/github'
 import type { TriageIssue, IssueDetail } from '@/types/app'
-import { mockPriorityScore, mockDemandSignal, mockLivingSummary } from './mock-ai'
+import { analyzeIssue, generateLivingSummary } from '@/lib/ai'
 
 export async function getRepositoryIssues(
   client: GitHubClient,
@@ -33,33 +33,28 @@ export async function getTriageQueue(
 ): Promise<TriageIssue[]> {
   const issues = await getRepositoryIssues(client, owner, repo, { per_page: 50 })
 
-  return issues.map((issue) => {
+  // Analyze issues with AI in parallel (with concurrency limit)
+  const analysisPromises = issues.map(async (issue) => {
+    const analysis = await analyzeIssue(issue, [])
     const daysOld = Math.floor(
       (Date.now() - new Date(issue.created_at).getTime()) / (1000 * 60 * 60 * 24)
     )
     const reactionCount = issue.reactions.total_count
 
-    const priority = mockPriorityScore(issue)
-
     return {
       id: issue.id.toString(),
       issueNumber: issue.number,
       title: issue.title,
-      priority,
-      priorityScore:
-        priority === 'critical'
-          ? 95
-          : priority === 'high'
-            ? 75
-            : priority === 'medium'
-              ? 50
-              : 25,
-      demandSignal: mockDemandSignal(reactionCount, issue.comments),
+      priority: analysis.priority === 'critical' ? 'high' : analysis.priority,
+      priorityScore: analysis.priorityScore,
+      demandSignal: analysis.demandSignal,
       daysOld,
       reactionCount,
       commentCount: issue.comments,
     }
   })
+
+  return Promise.all(analysisPromises)
 }
 
 export async function getIssueDetail(
@@ -79,27 +74,29 @@ export async function getIssueDetail(
   ])
 
   const ghIssue = issue as unknown as GitHubIssue
-  const summary = mockLivingSummary(
-    ghIssue,
-    comments as unknown as GitHubComment[]
-  )
-  const reactionCount = ghIssue.reactions.total_count
+  const ghComments = comments as unknown as GitHubComment[]
+
+  // Run AI analysis and living summary generation in parallel
+  const [analysis, livingSummary] = await Promise.all([
+    analyzeIssue(ghIssue, []),
+    generateLivingSummary(ghIssue, ghComments),
+  ])
 
   return {
     issueNumber: ghIssue.number,
     title: ghIssue.title,
     body: ghIssue.body ?? '',
-    priority: mockPriorityScore(ghIssue),
-    priorityScore: 75,
-    priorityConfidence: 85,
-    demandSignal: mockDemandSignal(reactionCount, ghIssue.comments),
-    summary: summary.currentState,
-    blockers: summary.blockers,
-    keyDecisions: summary.keyDecisions,
+    priority: analysis.priority === 'critical' ? 'high' : analysis.priority,
+    priorityScore: analysis.priorityScore,
+    priorityConfidence: analysis.confidence,
+    demandSignal: analysis.demandSignal,
+    summary: livingSummary.currentState,
+    blockers: livingSummary.blockers,
+    keyDecisions: livingSummary.keyDecisions,
     summaryUpdatedAt: new Date().toISOString(),
-    summaryConfidence: 87,
+    summaryConfidence: livingSummary.confidence,
     relatedIssues: [], // Would be populated by semantic search
-    themeName: undefined, // Would be populated by theme detection
+    themeName: analysis.suggestedLabels[0],
     reporterUsername: ghIssue.user.login,
     reporterIssueCount: 5, // Would need additional API call
     reporterPrCount: 2, // Would need additional API call

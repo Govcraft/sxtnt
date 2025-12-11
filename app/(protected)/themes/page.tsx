@@ -10,7 +10,7 @@ import { redirect } from 'next/navigation'
 import { getGitHubClient } from '@/lib/github/client'
 import { getRepositoryIssues } from '@/lib/github/issues'
 import { getCurrentRepository } from '@/app/actions/repository'
-import { mockThemes } from '@/lib/github/mock-ai'
+import { detectThemes } from '@/lib/ai'
 import { ThemesListWrapper, type ThemeData } from './themes-list-wrapper'
 import { ThemesEmpty } from '@/src/components/molecules/empty-state'
 
@@ -31,11 +31,11 @@ export default async function ThemesPage() {
   const client = getGitHubClient(session.accessToken)
   const issues = await getRepositoryIssues(client, owner, repo)
 
-  // Generate mock themes from issues
-  const rawThemes = mockThemes(issues)
+  // Detect themes using AI
+  const detectedThemes = await detectThemes(issues)
 
   // Transform to ThemeData format
-  const themes: ThemeData[] = rawThemes.map((theme) => ({
+  const themes: ThemeData[] = detectedThemes.map((theme) => ({
     id: theme.id,
     name: theme.name,
     description: theme.description,
@@ -43,7 +43,7 @@ export default async function ThemesPage() {
     trend: theme.trend,
     confidence: theme.confidence,
     keywords: theme.keywords,
-    issueIds: theme.issueIds,
+    issueIds: theme.issueNumbers.map(n => n.toString()),
   }))
 
   return (

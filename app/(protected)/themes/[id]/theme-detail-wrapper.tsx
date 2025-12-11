@@ -5,7 +5,7 @@
 
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ThemeDetailPage,
@@ -17,6 +17,7 @@ import {
 } from '@/src/components/organisms/theme-detail-page'
 import type { TrendDirection } from '@/src/components/atoms/trend-badge'
 import type { BreadcrumbItem } from '@/src/components/molecules/breadcrumb'
+import { exportTheme, archiveTheme } from '@/app/actions/themes'
 
 // =============================================================================
 // Types
@@ -60,6 +61,7 @@ export function ThemeDetailWrapper({
   repositoryName,
 }: Props) {
   const router = useRouter()
+  const [isPending, startTransition] = useTransition()
 
   // State
   const [activeTab, setActiveTab] = useState<'overview' | 'issues' | 'demand' | 'related'>('overview')
@@ -121,7 +123,7 @@ export function ThemeDetailWrapper({
   }, [])
 
   const handleIssueClick = useCallback((issueNumber: number) => {
-    router.push(`/issues/${issueNumber}`)
+    router.push(`/issues?selected=${issueNumber}`)
   }, [router])
 
   const handleViewAllIssues = useCallback(() => {
@@ -134,25 +136,54 @@ export function ThemeDetailWrapper({
   }, [router])
 
   const handleLinkToGoal = useCallback((goalId: string) => {
-    // TODO: Implement goal linking
-    console.log(`Linking theme ${theme.id} to goal ${goalId}`)
-  }, [theme.id])
-
-  const handleExportTheme = useCallback(() => {
-    // TODO: Implement theme export
-    console.log(`Exporting theme ${theme.id}`)
-  }, [theme.id])
-
-  const handleArchiveTheme = useCallback(() => {
-    // TODO: Implement theme archiving
-    console.log(`Archiving theme ${theme.id}`)
-    router.push('/themes')
+    // For now, navigate to roadmap with goal pre-selected
+    // Full goal linking would require database
+    router.push(`/roadmap?goal=${goalId}&theme=${theme.id}`)
   }, [theme.id, router])
 
+  const handleExportTheme = useCallback(async () => {
+    const issueNumbers = issues.map((i) => i.number)
+    startTransition(async () => {
+      const exported = await exportTheme(theme.id, theme.name, issueNumbers)
+      if (exported) {
+        // Create and download JSON file
+        const blob = new Blob([JSON.stringify(exported, null, 2)], {
+          type: 'application/json',
+        })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `theme-${theme.name.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().split('T')[0]}.json`
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+      }
+    })
+  }, [theme.id, theme.name, issues])
+
+  const handleArchiveTheme = useCallback(async () => {
+    const issueNumbers = issues.map((i) => i.number)
+    startTransition(async () => {
+      const result = await archiveTheme(theme.id, issueNumbers)
+      if (result.success) {
+        router.push('/themes')
+        router.refresh()
+      }
+    })
+  }, [theme.id, issues, router])
+
   const handleExplainConfidence = useCallback(() => {
-    // TODO: Show confidence explanation modal
-    console.log('Explain confidence clicked')
-  }, [])
+    // Show alert with confidence explanation
+    alert(
+      `Confidence Score: ${theme.confidence}%\n\n` +
+      `This score indicates how confident we are that these issues belong to a single theme.\n\n` +
+      `Factors that affect confidence:\n` +
+      `• Number of shared labels between issues\n` +
+      `• Similarity of issue titles and descriptions\n` +
+      `• Overlap in commenters and reporters`
+    )
+  }, [theme.confidence])
 
   return (
     <ThemeDetailPage

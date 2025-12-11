@@ -6,14 +6,11 @@
 // Import session type augmentation
 import '@/types/session'
 
+import { cookies } from 'next/headers'
 import { auth, signOut } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { getGitHubClient } from '@/lib/github/client'
 import { getUserRepositories } from '@/lib/github/repositories'
-import {
-  getCurrentRepository,
-  setCurrentRepository,
-} from '@/app/actions/repository'
 import { ApplicationShellWrapper } from './application-shell-wrapper'
 import type {
   Repository,
@@ -34,11 +31,14 @@ export default async function ProtectedLayout({
   const client = getGitHubClient(session.accessToken)
   const repositories = await getUserRepositories(client)
 
-  // Get or set current repository
-  let currentRepoName = await getCurrentRepository()
-  if (!currentRepoName && repositories.length > 0) {
+  // Get current repository from cookie (read-only during render)
+  const cookieStore = await cookies()
+  let currentRepoName = cookieStore.get('sxtnt_repo')?.value ?? null
+
+  // If no repo is set, default to first one (the cookie will be set on first interaction)
+  const needsInitialRepo = !currentRepoName && repositories.length > 0
+  if (needsInitialRepo) {
     currentRepoName = repositories[0].fullName
-    await setCurrentRepository(currentRepoName)
   }
 
   const currentRepository = repositories.find(
@@ -75,6 +75,8 @@ export default async function ProtectedLayout({
           : undefined
       }
       user={user}
+      needsInitialRepo={needsInitialRepo}
+      initialRepoFullName={needsInitialRepo ? currentRepoName : undefined}
       signOutAction={async () => {
         'use server'
         await signOut({ redirectTo: '/' })

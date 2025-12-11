@@ -10,7 +10,7 @@ import { redirect } from 'next/navigation'
 import { getGitHubClient } from '@/lib/github/client'
 import { getRepositoryIssues } from '@/lib/github/issues'
 import { getCurrentRepository } from '@/app/actions/repository'
-import { mockThemes } from '@/lib/github/mock-ai'
+import { detectThemes } from '@/lib/ai'
 
 import { Heading, Subheading } from '@/src/components/atoms/heading'
 import { Text } from '@/src/components/atoms/text'
@@ -52,7 +52,7 @@ export default async function DashboardPage() {
   const [owner, repo] = currentRepo.split('/')
   const client = getGitHubClient(session.accessToken)
   const issues = await getRepositoryIssues(client, owner, repo)
-  const themes = mockThemes(issues)
+  const themes = await detectThemes(issues)
 
   // Calculate metrics
   const triageCount = issues.filter(
@@ -189,7 +189,7 @@ export default async function DashboardPage() {
               description={`opened #${issue.number}`}
               detail={issue.title}
               timestamp={formatRelativeTime(issue.created_at)}
-              href={`/issues/${issue.number}`}
+              href={`/issues?selected=${issue.number}`}
             />
           ))}
           {issues.length === 0 && (

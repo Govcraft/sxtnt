@@ -81,13 +81,14 @@ export function RoadmapWrapper({
   }, [])
 
   const handleGoalClick = useCallback((goal: Goal) => {
-    // TODO: Navigate to goal detail page
-    console.log(`Goal clicked: ${goal.id}`)
+    // Goals are visual roadmap items - clicking shows details via modal or expands card
+    // Since we don't have a goal detail page, we'll show an alert with details
+    alert(`Goal: ${goal.title}\n\nDescription: ${goal.description}\nProgress: ${goal.progress}%\nStatus: ${goal.status}`)
   }, [])
 
   const handleNewGoal = useCallback(() => {
-    // TODO: Implement new goal creation
-    console.log('New goal creation not implemented yet')
+    // Goals require a database to persist - for now show coming soon message
+    alert('Goal creation coming soon! Goals will be stored in a database in a future update.')
   }, [])
 
   const handleSortChange = useCallback((sort: GoalSortOption) => {
@@ -107,8 +108,7 @@ export function RoadmapWrapper({
   }, [])
 
   const handleLearnMore = useCallback(() => {
-    // TODO: Implement learn more modal/page
-    console.log('Learn more not implemented yet')
+    window.open('https://github.com/rodzilla/sxtnt#roadmap', '_blank')
   }, [])
 
   return (

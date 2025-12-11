@@ -5,7 +5,7 @@
 
 'use client'
 
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   TriageView,
@@ -16,6 +16,7 @@ import {
 } from '@/src/components/organisms/triage-view'
 import type { PriorityLevel } from '@/src/components/molecules/priority-signal-panel'
 import type { DemandLevel } from '@/src/components/atoms/demand-badge'
+import { addIssueLabel, assignIssue, closeIssue } from '@/app/actions/triage'
 
 // =============================================================================
 // Types
@@ -49,6 +50,7 @@ interface Props {
   repositoryName: string
   availableLabels: string[]
   availableAssignees: Array<{ username: string; name?: string }>
+  initialSelectedId?: string
 }
 
 // =============================================================================
@@ -81,12 +83,14 @@ export function TriageViewWrapper({
   repositoryName,
   availableLabels,
   availableAssignees,
+  initialSelectedId,
 }: Props) {
   const router = useRouter()
+  const [isPending, startTransition] = useTransition()
 
-  // State
+  // State - use initialSelectedId if provided, otherwise default to first issue
   const [selectedIssueId, setSelectedIssueId] = useState<string | undefined>(
-    issues.length > 0 ? String(issues[0].id) : undefined
+    initialSelectedId ?? (issues.length > 0 ? String(issues[0].id) : undefined)
   )
   const [checkedIssueIds, setCheckedIssueIds] = useState<string[]>([])
   const [currentFilter, setCurrentFilter] = useState<string>('all')
@@ -249,35 +253,41 @@ export function TriageViewWrapper({
     }
   }, [selectedIssueId, issues, analysis, router])
 
-  const handleLabelAction = useCallback(async (label: string) => {
+  const handleLabelAction = useCallback((label: string) => {
     if (!selectedIssueId) return
     const issue = issues.find((i) => String(i.id) === selectedIssueId)
     if (!issue) return
 
-    // TODO: Call server action to add label
-    console.log(`Adding label "${label}" to issue #${issue.number}`)
-  }, [selectedIssueId, issues])
+    startTransition(async () => {
+      await addIssueLabel(repositoryOwner, repositoryName, issue.number, label)
+      router.refresh()
+    })
+  }, [selectedIssueId, issues, repositoryOwner, repositoryName, router])
 
-  const handleAssignAction = useCallback(async (username: string) => {
+  const handleAssignAction = useCallback((username: string) => {
     if (!selectedIssueId) return
     const issue = issues.find((i) => String(i.id) === selectedIssueId)
     if (!issue) return
 
-    // TODO: Call server action to assign
-    console.log(`Assigning @${username} to issue #${issue.number}`)
-  }, [selectedIssueId, issues])
+    startTransition(async () => {
+      await assignIssue(repositoryOwner, repositoryName, issue.number, username)
+      router.refresh()
+    })
+  }, [selectedIssueId, issues, repositoryOwner, repositoryName, router])
 
-  const handleCloseAction = useCallback(async () => {
+  const handleCloseAction = useCallback(() => {
     if (!selectedIssueId) return
     const issue = issues.find((i) => String(i.id) === selectedIssueId)
     if (!issue) return
 
-    // TODO: Call server action to close issue
-    console.log(`Closing issue #${issue.number}`)
-  }, [selectedIssueId, issues])
+    startTransition(async () => {
+      await closeIssue(repositoryOwner, repositoryName, issue.number)
+      router.refresh()
+    })
+  }, [selectedIssueId, issues, repositoryOwner, repositoryName, router])
 
   const handleViewOnGitHub = useCallback(() => {
-    // The link is handled by the href on the button
+    // Navigation is handled by the href on the button
   }, [])
 
   return (
