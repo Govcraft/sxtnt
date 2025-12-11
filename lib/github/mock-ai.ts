@@ -56,6 +56,52 @@ export function mockLivingSummary(
   }
 }
 
+export function mockAIAnalysis(issue: GitHubIssue): {
+  priority: PriorityLevel
+  priorityScore: number
+  confidence: number
+  demandSignal: DemandLevel
+  summary: string
+  blockers: string[]
+  relatedIssues: Array<{
+    number: number
+    title: string
+    status: 'open' | 'closed'
+    matchPercentage: number
+  }>
+  themeName?: string
+  themeId?: string
+} {
+  const priorityLevel = mockPriorityScore(issue)
+  const demandSignal = mockDemandSignal(
+    issue.reactions.total_count,
+    issue.comments
+  )
+
+  // Map priority level to numeric score
+  const priorityScores: Record<PriorityLevel, number> = {
+    critical: 95,
+    high: 75,
+    medium: 50,
+    low: 25,
+  }
+
+  // Get first label as mock theme
+  const firstLabel = issue.labels[0]
+
+  return {
+    priority: priorityLevel,
+    priorityScore: priorityScores[priorityLevel],
+    confidence: 70 + Math.floor(Math.random() * 20),
+    demandSignal,
+    summary: issue.body?.slice(0, 500) ?? 'No description provided.',
+    blockers: issue.comments > 10 ? ['Waiting for additional information'] : [],
+    relatedIssues: [], // Would be populated by real AI
+    themeName: firstLabel?.name,
+    themeId: firstLabel ? `theme-${firstLabel.name}` : undefined,
+  }
+}
+
 export function mockThemes(
   issues: GitHubIssue[]
 ): Array<{
