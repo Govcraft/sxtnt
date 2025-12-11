@@ -14,15 +14,18 @@
     "test:visual:ui": "playwright test --ui"
   },
   "dependencies": {
+    "@auth/core": "^0.34.3",
     "@floating-ui/react": "^0.27.16",
     "@fontsource/inter": "^5.2.8",
     "@fontsource/jetbrains-mono": "^5.2.8",
     "@headlessui/react": "^2.2.9",
     "@heroicons/react": "^2.2.0",
+    "@octokit/rest": "^22.0.1",
     "@tailwindcss/vite": "^4.1.17",
     "clsx": "^2.1.1",
     "motion": "^12.23.26",
     "next": "16.0.8",
+    "next-auth": "5.0.0-beta.30",
     "react": "19.2.1",
     "react-dom": "19.2.1",
     "tailwind-merge": "^3.4.0"
@@ -35,16 +38,16 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/browser-playwright": "^4.0.15",
+    "@vitest/coverage-v8": "^4.0.15",
     "eslint": "^9",
     "eslint-config-next": "16.0.8",
     "eslint-plugin-storybook": "^10.1.5",
+    "playwright": "^1.57.0",
     "storybook": "^10.1.5",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vite": "^7.2.7",
-    "vitest": "^4.0.15",
-    "playwright": "^1.57.0",
-    "@vitest/browser-playwright": "^4.0.15",
-    "@vitest/coverage-v8": "^4.0.15"
+    "vitest": "^4.0.15"
   }
 }
