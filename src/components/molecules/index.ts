@@ -172,3 +172,14 @@ export {
   type RepositorySelectorProps,
   type RepositorySelectorRepository,
 } from "./repository-selector";
+
+// Help menu
+export {
+  HelpMenu,
+  HelpMenuSkeleton,
+  type HelpMenuProps,
+  type HelpMenuItem,
+  type HelpMenuCallbacks,
+  type HelpMenuLinks,
+  type HelpMenuSkeletonProps,
+} from "./help-menu";
