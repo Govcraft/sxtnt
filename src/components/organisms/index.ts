@@ -46,3 +46,15 @@ export {
   type Theme,
   type ThemeSortOption,
 } from "./theme-list-page";
+
+export {
+  ThemeDetailPage,
+  ThemeDetailPageSkeleton,
+  type ThemeDetailPageProps,
+  type ThemeDetailPageSkeletonProps,
+  type ThemeIssue,
+  type EnterpriseUser,
+  type RelatedTheme,
+  type Goal,
+  type TrendDataPoint,
+} from "./theme-detail-page";
