@@ -139,3 +139,18 @@ export {
   type FormFieldSkeletonProps,
   type FormFieldInputType,
 } from "./form-field";
+
+// Modal composer
+export {
+  ModalComposer,
+  ConfirmModal,
+  FormModal,
+  SelectionModal,
+  ModalProvider,
+  useModal,
+  ModalComposerSkeleton,
+  type ModalComposerProps,
+  type ConfirmModalProps,
+  type FormModalProps,
+  type SelectionModalProps,
+} from "./modal-composer";
