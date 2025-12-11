@@ -1,11 +1,12 @@
 /**
  * NextAuth.js Configuration
- * GitHub OAuth with extended session
+ * GitHub OAuth with extended session and backend sync
  */
 
 import NextAuth from 'next-auth'
 import GitHub from 'next-auth/providers/github'
 import type { NextAuthConfig } from 'next-auth'
+import { api } from '@/lib/api'
 
 // Import session types for module augmentation
 import '@/types/session'
@@ -43,6 +44,26 @@ export const authConfig: NextAuthConfig = {
           username: token.username as string,
         },
         accessToken: token.accessToken as string,
+      }
+    },
+  },
+  events: {
+    async signIn({ user, account, profile }) {
+      // Sync user to backend after successful OAuth
+      if (account?.provider === 'github' && profile) {
+        const githubProfile = profile as unknown as { id: number; login: string }
+        try {
+          await api.syncUser({
+            github_id: githubProfile.id,
+            username: githubProfile.login,
+            email: user.email || null,
+            avatar_url: user.image || null,
+            access_token: account.access_token || null,
+          })
+        } catch (error) {
+          // Log but don't fail sign-in if backend sync fails
+          console.error('Failed to sync user to backend:', error)
+        }
       }
     },
   },

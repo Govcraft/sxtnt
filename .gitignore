@@ -9,6 +9,11 @@
 # Ignore all markdown files
 *.md
 
+# Rust
+/backend/target/
+**/*.rs.bk
+Cargo.lock
+
 # dependencies
 /node_modules
 /.pnp

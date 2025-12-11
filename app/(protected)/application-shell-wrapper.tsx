@@ -8,7 +8,7 @@
 import { useRouter } from 'next/navigation'
 import { useState, useTransition, useCallback, useRef, useEffect } from 'react'
 import { useRepository } from '@/lib/contexts/repository-context'
-import { setCurrentRepository } from '@/app/actions/repository'
+import { setCurrentRepository, trackRepository } from '@/app/actions/repository'
 import { searchIssuesAndThemes } from '@/app/actions/search'
 import {
   ApplicationShell,
@@ -24,6 +24,7 @@ interface Props {
   user: UserInfo
   needsInitialRepo?: boolean
   initialRepoFullName?: string | null
+  isCurrentRepoTracked?: boolean
   signOutAction: () => Promise<void>
 }
 
@@ -34,15 +35,17 @@ export function ApplicationShellWrapper({
   user,
   needsInitialRepo,
   initialRepoFullName,
+  isCurrentRepoTracked = false,
   signOutAction,
 }: Props) {
   const router = useRouter()
   const { setCurrentRepository: setLocalRepo } = useRepository()
-  const [, startTransition] = useTransition()
+  const [isPending, startTransition] = useTransition()
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<SearchResult[]>([])
   const [searchLoading, setSearchLoading] = useState(false)
   const [recentSearches, setRecentSearches] = useState<string[]>([])
+  const [isSyncing, setIsSyncing] = useState(false)
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const initialRepoSetRef = useRef(false)
 
@@ -55,6 +58,27 @@ export function ApplicationShellWrapper({
       })
     }
   }, [needsInitialRepo, initialRepoFullName])
+
+  // Auto-track repository if not tracked
+  useEffect(() => {
+    if (initialRepo && !isCurrentRepoTracked && !isSyncing) {
+      setIsSyncing(true)
+      startTransition(async () => {
+        try {
+          await trackRepository(
+            parseInt(initialRepo.id, 10),
+            initialRepo.owner,
+            initialRepo.name
+          )
+          router.refresh()
+        } catch (error) {
+          console.error('Failed to track repository:', error)
+        } finally {
+          setIsSyncing(false)
+        }
+      })
+    }
+  }, [initialRepo, isCurrentRepoTracked, isSyncing, router])
 
   // Load recent searches from localStorage on mount
   useEffect(() => {
@@ -87,6 +111,12 @@ export function ApplicationShellWrapper({
     })
     startTransition(async () => {
       await setCurrentRepository(repo.fullName)
+      // Track repository in backend if needed
+      try {
+        await trackRepository(parseInt(repo.id, 10), repo.owner, repo.name)
+      } catch (error) {
+        console.error('Failed to track repository:', error)
+      }
       router.refresh()
     })
   }
@@ -161,7 +191,7 @@ export function ApplicationShellWrapper({
       onSearchResultSelect={handleSearchResultSelect}
       recentSearches={recentSearches}
       onRecentSearchSelect={handleRecentSearchSelect}
-      searchLoading={searchLoading}
+      searchLoading={searchLoading || isPending || isSyncing}
       onSettingsClick={() => router.push('/settings')}
       onHelpClick={() => {
         window.open('https://github.com/rodzilla/sxtnt', '_blank')

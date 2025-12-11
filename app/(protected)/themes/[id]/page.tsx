@@ -1,16 +1,14 @@
 /**
  * Theme Detail Page
- * Server component that fetches theme data and renders the detail view
+ * Server component that fetches theme data from the backend and renders the detail view
  */
 
 import '@/types/session'
 
 import { auth } from '@/lib/auth'
 import { redirect, notFound } from 'next/navigation'
-import { getGitHubClient } from '@/lib/github/client'
-import { getRepositoryIssues } from '@/lib/github/issues'
-import { getCurrentRepository } from '@/app/actions/repository'
-import { detectThemes } from '@/lib/ai'
+import { getCurrentRepository, getTrackedRepositories } from '@/app/actions/repository'
+import { api, type ThemeInfo, type ThemeDetail, type IssueInfo } from '@/lib/api'
 import {
   ThemeDetailWrapper,
   type ThemeDetailData,
@@ -21,8 +19,44 @@ interface Props {
   params: Promise<{ id: string }>
 }
 
+/**
+ * Transform backend ThemeInfo/ThemeDetail to ThemeDetailData format for the UI
+ */
+function toThemeDetailData(theme: ThemeInfo | ThemeDetail, issueIds: number[] = []): ThemeDetailData {
+  // Map trend string to typed trend value
+  let trend: 'growing' | 'stable' | 'declining' = 'stable'
+  if (theme.trend === 'growing') {
+    trend = 'growing'
+  } else if (theme.trend === 'declining') {
+    trend = 'declining'
+  }
+
+  return {
+    id: theme.theme_id,
+    name: theme.name,
+    description: theme.description || '',
+    issueCount: theme.issue_count,
+    trend,
+    confidence: theme.confidence || 50,
+    keywords: theme.keywords,
+    issueIds: issueIds.map((n) => n.toString()),
+  }
+}
+
+/**
+ * Transform backend IssueInfo to IssueForTheme format for the UI
+ */
+function toIssueForTheme(issue: IssueInfo): IssueForTheme {
+  return {
+    number: issue.issue_number,
+    title: issue.title,
+    reactions: issue.reactions_total,
+    status: issue.state as 'open' | 'closed',
+  }
+}
+
 export default async function ThemeDetailPage({ params }: Props) {
-  const { id } = await params
+  const { id: themeIdParam } = await params
   const session = await auth()
   if (!session?.accessToken) redirect('/')
 
@@ -32,53 +66,38 @@ export default async function ThemeDetailPage({ params }: Props) {
   }
 
   const [owner, repo] = currentRepo.split('/')
-  const client = getGitHubClient(session.accessToken)
-  const issues = await getRepositoryIssues(client, owner, repo)
 
-  // Detect themes using AI
-  const detectedThemes = await detectThemes(issues)
+  // Get tracked repositories to find the backend repo ID
+  const trackedRepos = await getTrackedRepositories()
+  const trackedRepo = trackedRepos.find((r) => r.full_name === currentRepo)
 
-  // Find the specific theme
-  const theme = detectedThemes.find((t) => t.id === id)
+  if (!trackedRepo) {
+    redirect('/themes')
+  }
+
+  // Fetch all themes and the theme's issues from backend
+  const [allThemes, themeIssuesResult] = await Promise.all([
+    api.listThemes(trackedRepo.id),
+    // Try to get theme issues - this may fail if theme doesn't exist
+    api.getThemeIssues(parseInt(themeIdParam, 10)).catch(() => [] as IssueInfo[]),
+  ])
+
+  // Find the specific theme by theme_id (string ID)
+  const theme = allThemes.find((t) => t.theme_id === themeIdParam)
   if (!theme) {
     notFound()
   }
 
-  // Get issues for this theme
-  const themeIssues: IssueForTheme[] = issues
-    .filter((issue) => theme.issueNumbers.includes(issue.number))
-    .map((issue) => ({
-      number: issue.number,
-      title: issue.title,
-      reactions: issue.reactions.total_count,
-      status: issue.state,
-    }))
+  // Transform issues
+  const themeIssues = themeIssuesResult.map(toIssueForTheme)
 
-  // Get related themes (excluding current)
-  const relatedThemes: ThemeDetailData[] = detectedThemes
-    .filter((t) => t.id !== id)
+  // Get related themes (excluding current, take top 3)
+  const relatedThemes = allThemes
+    .filter((t) => t.theme_id !== themeIdParam)
     .slice(0, 3)
-    .map((t) => ({
-      id: t.id,
-      name: t.name,
-      description: t.description,
-      issueCount: t.issueCount,
-      trend: t.trend,
-      confidence: t.confidence,
-      keywords: t.keywords,
-      issueIds: t.issueNumbers.map(n => n.toString()),
-    }))
+    .map((t) => toThemeDetailData(t))
 
-  const themeData: ThemeDetailData = {
-    id: theme.id,
-    name: theme.name,
-    description: theme.description,
-    issueCount: theme.issueCount,
-    trend: theme.trend,
-    confidence: theme.confidence,
-    keywords: theme.keywords,
-    issueIds: theme.issueNumbers.map(n => n.toString()),
-  }
+  const themeData = toThemeDetailData(theme, themeIssuesResult.map((i) => i.issue_number))
 
   return (
     <ThemeDetailWrapper

@@ -7,10 +7,8 @@ import '@/types/session'
 
 import { auth } from '@/lib/auth'
 import { redirect } from 'next/navigation'
-import { getGitHubClient } from '@/lib/github/client'
-import { getRepositoryIssues } from '@/lib/github/issues'
-import { getCurrentRepository } from '@/app/actions/repository'
-import { detectThemes } from '@/lib/ai'
+import { getCurrentRepository, getTrackedRepositories } from '@/app/actions/repository'
+import { api, type IssueInfo, type ThemeInfo } from '@/lib/api'
 
 import { Heading, Subheading } from '@/src/components/atoms/heading'
 import { Text } from '@/src/components/atoms/text'
@@ -36,6 +34,15 @@ function formatRelativeTime(date: string): string {
   return `${diffDays}d ago`
 }
 
+/**
+ * Map theme trend string to typed value
+ */
+function mapTrend(trend: string | null): 'growing' | 'stable' | 'declining' {
+  if (trend === 'growing') return 'growing'
+  if (trend === 'declining') return 'declining'
+  return 'stable'
+}
+
 export default async function DashboardPage() {
   const session = await auth()
   if (!session?.accessToken) redirect('/')
@@ -50,17 +57,38 @@ export default async function DashboardPage() {
   }
 
   const [owner, repo] = currentRepo.split('/')
-  const client = getGitHubClient(session.accessToken)
-  const issues = await getRepositoryIssues(client, owner, repo)
-  const themes = await detectThemes(issues)
+
+  // Get tracked repositories to find the backend repo ID
+  const trackedRepos = await getTrackedRepositories()
+  const trackedRepo = trackedRepos.find((r) => r.full_name === currentRepo)
+
+  // If the repo isn't tracked in the backend yet, show sync-needed state
+  if (!trackedRepo) {
+    return (
+      <div className="p-6 lg:p-8">
+        <div className="text-center">
+          <Heading level={1}>Syncing Repository...</Heading>
+          <Text className="mt-2">
+            This repository is being synchronized. Please wait a moment and refresh the page.
+          </Text>
+        </div>
+      </div>
+    )
+  }
+
+  // Fetch issues and themes from backend in parallel
+  const [issues, themes] = await Promise.all([
+    api.listIssues(trackedRepo.id),
+    api.listThemes(trackedRepo.id),
+  ])
 
   // Calculate metrics
   const triageCount = issues.filter(
-    (i) => !i.labels.some((l) => l.name === 'triaged')
+    (i) => !i.labels.includes('triaged')
   ).length
   const staleCount = issues.filter((i) => {
     const daysSinceUpdate = Math.floor(
-      (Date.now() - new Date(i.updated_at).getTime()) / (1000 * 60 * 60 * 24)
+      (Date.now() - new Date(i.github_updated_at).getTime()) / (1000 * 60 * 60 * 24)
     )
     return daysSinceUpdate > 90
   }).length
@@ -157,10 +185,10 @@ export default async function DashboardPage() {
             <ThemeCard
               key={theme.id}
               name={theme.name}
-              description={theme.description}
-              issueCount={theme.issueCount}
-              trend={theme.trend}
-              confidence={theme.confidence}
+              description={theme.description || ''}
+              issueCount={theme.issue_count}
+              trend={mapTrend(theme.trend)}
+              confidence={theme.confidence || 50}
               keywords={theme.keywords}
             />
           ))}
@@ -184,12 +212,12 @@ export default async function DashboardPage() {
             <ActivityItem
               key={issue.id}
               type="issue_opened"
-              username={issue.user.login}
-              displayName={issue.user.name ?? issue.user.login}
-              description={`opened #${issue.number}`}
+              username={issue.author_username || 'unknown'}
+              displayName={issue.author_username || 'Unknown'}
+              description={`opened #${issue.issue_number}`}
               detail={issue.title}
-              timestamp={formatRelativeTime(issue.created_at)}
-              href={`/issues?selected=${issue.number}`}
+              timestamp={formatRelativeTime(issue.github_created_at)}
+              href={`/issues?selected=${issue.issue_number}`}
             />
           ))}
           {issues.length === 0 && (

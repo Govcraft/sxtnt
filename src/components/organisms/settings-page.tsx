@@ -272,7 +272,7 @@ function APIKeyInput({ value, status, onChange, disabled }: APIKeyInputProps) {
   }, [value, showKey])
 
   return (
-    <div className="space-y-3">
+    <Headless.Field className="space-y-3">
       <Headless.Label className="block text-sm font-medium text-zinc-900 dark:text-white">
         OpenAI API Key
       </Headless.Label>
@@ -352,7 +352,7 @@ function APIKeyInput({ value, status, onChange, disabled }: APIKeyInputProps) {
         Your key is encrypted and only used for API calls. We never see or store your key
         contents.
       </Text>
-    </div>
+    </Headless.Field>
   )
 }
 

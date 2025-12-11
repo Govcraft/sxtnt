@@ -24,6 +24,7 @@ import {
   type PrivacySettings,
   type AIFeatureSettings,
 } from '@/app/actions/settings'
+import { syncRepository, trackRepository } from '@/app/actions/repository'
 
 // =============================================================================
 // Types
@@ -36,8 +37,16 @@ export interface UserData {
 }
 
 export interface RepositoryData {
+  id?: number
+  githubId: number
+  owner: string
+  name: string
   fullName: string
   lastSync?: Date
+  syncStatus?: string
+  issueCount?: number
+  analyzedCount?: number
+  isTracked: boolean
 }
 
 interface Props {
@@ -125,15 +134,18 @@ export function SettingsWrapper({
     estimatedCost: 0,
   })
 
-  // Repository state
+  // Repository state - map from initial data including sync status from backend
   const [repositoryConfigs, setRepositoryConfigs] = useState<RepositoryConfig[]>(
     repositories.map((repo) => ({
       fullName: repo.fullName,
-      syncEnabled: true,
+      syncEnabled: repo.isTracked,
       lastSync: repo.lastSync,
       syncInterval: 60,
     }))
   )
+
+  // Keep track of repo data for sync operations
+  const repoDataMap = new Map(repositories.map((r) => [r.fullName, r]))
 
   // Preferences state - initialize from saved settings
   const [preferences, setPreferences] = useState<PreferencesConfig>(initialSettings.preferences)
@@ -161,20 +173,43 @@ export function SettingsWrapper({
   const handleSyncNow = useCallback(async (repoFullName: string) => {
     setSaving(true)
     try {
+      const repoData = repoDataMap.get(repoFullName)
+      if (!repoData) {
+        throw new Error(`Repository not found: ${repoFullName}`)
+      }
+
+      let repoId = repoData.id
+
+      // If repository is not tracked yet, track it first
+      if (!repoData.isTracked || !repoId) {
+        const trackedRepo = await trackRepository(
+          repoData.githubId,
+          repoData.owner,
+          repoData.name
+        )
+        repoId = trackedRepo.id
+      }
+
+      // Trigger sync via backend API
+      await syncRepository(repoId)
+
       // Update the local sync timestamp
       setRepositoryConfigs((prev) =>
         prev.map((r) =>
           r.fullName === repoFullName
-            ? { ...r, lastSync: new Date() }
+            ? { ...r, lastSync: new Date(), syncEnabled: true }
             : r
         )
       )
-      // Trigger Next.js revalidation to re-fetch all data from GitHub
+
+      // Trigger Next.js revalidation to re-fetch all data
       router.refresh()
+    } catch (error) {
+      console.error('Failed to sync repository:', error)
     } finally {
       setSaving(false)
     }
-  }, [router])
+  }, [router, repoDataMap])
 
   const handleRepositoryChange = useCallback(
     (repoFullName: string, config: Partial<RepositoryConfig>) => {

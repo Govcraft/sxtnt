@@ -1,0 +1,28 @@
+[service]
+name = "sxtnt-backend"
+port = 8080
+log_level = "info"
+timeout_secs = 30
+environment = "development"
+
+[jwt]
+public_key_path = "./jwt-public.pem"
+algorithm = "RS256"
+issuer = "sxtnt"
+audience = "sxtnt-api"
+
+[database]
+url = "postgres://localhost/sxtnt"
+max_connections = 50
+min_connections = 5
+connection_timeout_secs = 30
+optional = false
+lazy_init = false
+
+[middleware]
+cors_mode = "permissive"
+compression = true
+catch_panic = true
+
+[middleware.request_tracking]
+request_id_enabled = true
