@@ -1,15 +1,11 @@
 //! Sync and analysis handlers
 
-use axum::{
-    extract::{Path, State},
-    http::StatusCode,
-    Json,
-};
+use acton_service::prelude::*;
 use serde::Serialize;
 
 use crate::error::AppError;
-use crate::workers::{sync_repo_by_id, analyze_issue_by_id};
-use crate::AppState;
+use crate::workers::{analyze_issue_by_id, sync_repo_by_id};
+use crate::Services;
 
 /// Sync status response
 #[derive(Debug, Serialize)]
@@ -26,7 +22,12 @@ pub struct SyncStatusResponse {
 /// GET /sync/status - Get sync status for all repositories
 pub async fn get_sync_status(
     State(state): State<AppState>,
-) -> Result<Json<Vec<SyncStatusResponse>>, AppError> {
+) -> std::result::Result<Json<Vec<SyncStatusResponse>>, AppError> {
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     let statuses = sqlx::query_as!(
         SyncStatusResponse,
         r#"
@@ -45,7 +46,7 @@ pub async fn get_sync_status(
         ORDER BY ur.full_name
         "#
     )
-    .fetch_all(&state.db)
+    .fetch_all(&db)
     .await?;
 
     Ok(Json(statuses))
@@ -54,7 +55,12 @@ pub async fn get_sync_status(
 /// POST /sync/trigger - Trigger sync for all repositories
 pub async fn trigger_sync_all(
     State(state): State<AppState>,
-) -> Result<StatusCode, AppError> {
+) -> std::result::Result<StatusCode, AppError> {
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     // Mark all active repos as pending sync
     sqlx::query!(
         r#"
@@ -63,7 +69,7 @@ pub async fn trigger_sync_all(
         WHERE is_active = true
         "#
     )
-    .execute(&state.db)
+    .execute(&db)
     .await?;
 
     // The background worker will pick these up
@@ -73,27 +79,49 @@ pub async fn trigger_sync_all(
 /// POST /sync/repositories/:repo_id - Trigger sync for a specific repository
 pub async fn trigger_sync_repo(
     State(state): State<AppState>,
+    Extension(services): Extension<Services>,
     Path(repo_id): Path<i64>,
-) -> Result<StatusCode, AppError> {
+) -> std::result::Result<StatusCode, AppError> {
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     // Verify repo exists
     let repo_exists = sqlx::query!(
         r#"SELECT 1 as exists FROM user_repositories WHERE id = $1"#,
         repo_id
     )
-    .fetch_optional(&state.db)
+    .fetch_optional(&db)
     .await?;
 
     if repo_exists.is_none() {
         return Err(AppError::not_found("Repository not found"));
     }
 
+    // Reset sync status to pending (clears any previous failure state)
+    // This allows failed repos to be retried after token refresh
+    sqlx::query!(
+        r#"
+        UPDATE user_repositories
+        SET sync_status = 'pending', sync_error = NULL, updated_at = NOW()
+        WHERE id = $1
+        "#,
+        repo_id
+    )
+    .execute(&db)
+    .await?;
+
     // Submit immediate sync task to background worker
-    let db = state.db.clone();
+    let db_clone = db.clone();
     let task_id = format!("sync-repo-{}", repo_id);
 
-    state.worker.submit(task_id, move || async move {
-        sync_repo_by_id(&db, repo_id).await
-    }).await;
+    services
+        .worker
+        .submit(task_id, move || async move {
+            sync_repo_by_id(&db_clone, repo_id).await
+        })
+        .await;
 
     Ok(StatusCode::ACCEPTED)
 }
@@ -101,14 +129,20 @@ pub async fn trigger_sync_repo(
 /// POST /issues/:issue_id/analyze - Trigger AI analysis for a specific issue
 pub async fn trigger_issue_analysis(
     State(state): State<AppState>,
+    Extension(services): Extension<Services>,
     Path(issue_id): Path<i64>,
-) -> Result<StatusCode, AppError> {
+) -> std::result::Result<StatusCode, AppError> {
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     // Verify issue exists
     let issue_exists = sqlx::query!(
         r#"SELECT 1 as exists FROM cached_issues WHERE id = $1"#,
         issue_id
     )
-    .fetch_optional(&state.db)
+    .fetch_optional(&db)
     .await?;
 
     if issue_exists.is_none() {
@@ -116,13 +150,16 @@ pub async fn trigger_issue_analysis(
     }
 
     // Submit immediate analysis task to background worker
-    let db = state.db.clone();
-    let ai_service = state.ai_service.clone();
+    let db_clone = db.clone();
+    let ai_service = services.ai_service.clone();
     let task_id = format!("analyze-issue-{}", issue_id);
 
-    state.worker.submit(task_id, move || async move {
-        analyze_issue_by_id(&db, &ai_service, issue_id).await
-    }).await;
+    services
+        .worker
+        .submit(task_id, move || async move {
+            analyze_issue_by_id(&db_clone, &ai_service, issue_id).await
+        })
+        .await;
 
     Ok(StatusCode::ACCEPTED)
 }
@@ -131,13 +168,18 @@ pub async fn trigger_issue_analysis(
 pub async fn trigger_repo_analysis(
     State(state): State<AppState>,
     Path(repo_id): Path<i64>,
-) -> Result<Json<AnalysisTriggerResponse>, AppError> {
+) -> std::result::Result<Json<AnalysisTriggerResponse>, AppError> {
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     // Verify repo exists
     let repo_exists = sqlx::query!(
         r#"SELECT 1 as exists FROM user_repositories WHERE id = $1"#,
         repo_id
     )
-    .fetch_optional(&state.db)
+    .fetch_optional(&db)
     .await?;
 
     if repo_exists.is_none() {
@@ -153,7 +195,7 @@ pub async fn trigger_repo_analysis(
         "#,
         repo_id
     )
-    .execute(&state.db)
+    .execute(&db)
     .await?;
 
     Ok(Json(AnalysisTriggerResponse {

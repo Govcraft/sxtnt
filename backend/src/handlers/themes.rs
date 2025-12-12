@@ -1,19 +1,20 @@
 //! Theme handlers
 
-use axum::{
-    extract::{Path, State},
-    Json,
-};
+use acton_service::prelude::*;
 
 use crate::error::AppError;
 use crate::models::{IssueInfo, IssueInfoRow, ThemeDetail, ThemeInfo};
-use crate::AppState;
 
 /// GET /repositories/:repo_id/themes - List detected themes for a repository
 pub async fn list_themes(
     State(state): State<AppState>,
     Path(repo_id): Path<i64>,
-) -> Result<Json<Vec<ThemeInfo>>, AppError> {
+) -> std::result::Result<Json<Vec<ThemeInfo>>, AppError> {
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     let themes = sqlx::query_as!(
         crate::models::DetectedTheme,
         r#"
@@ -24,7 +25,7 @@ pub async fn list_themes(
         "#,
         repo_id
     )
-    .fetch_all(&state.db)
+    .fetch_all(&db)
     .await?;
 
     let theme_infos: Vec<ThemeInfo> = themes.into_iter().map(ThemeInfo::from).collect();
@@ -36,14 +37,19 @@ pub async fn list_themes(
 pub async fn get_theme(
     State(state): State<AppState>,
     Path(theme_id): Path<i64>,
-) -> Result<Json<ThemeDetail>, AppError> {
+) -> std::result::Result<Json<ThemeDetail>, AppError> {
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     // Get theme
     let theme = sqlx::query_as!(
         crate::models::DetectedTheme,
         r#"SELECT * FROM detected_themes WHERE id = $1"#,
         theme_id
     )
-    .fetch_optional(&state.db)
+    .fetch_optional(&db)
     .await?
     .ok_or_else(|| AppError::not_found("Theme not found"))?;
 
@@ -57,7 +63,7 @@ pub async fn get_theme(
         "#,
         theme_id
     )
-    .fetch_all(&state.db)
+    .fetch_all(&db)
     .await?;
 
     Ok(Json(ThemeDetail {
@@ -70,7 +76,12 @@ pub async fn get_theme(
 pub async fn get_theme_issues(
     State(state): State<AppState>,
     Path(theme_id): Path<i64>,
-) -> Result<Json<Vec<IssueInfo>>, AppError> {
+) -> std::result::Result<Json<Vec<IssueInfo>>, AppError> {
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     let rows = sqlx::query_as!(
         IssueInfoRow,
         r#"
@@ -101,7 +112,7 @@ pub async fn get_theme_issues(
         "#,
         theme_id
     )
-    .fetch_all(&state.db)
+    .fetch_all(&db)
     .await?;
 
     let issues: Vec<IssueInfo> = rows.into_iter().map(IssueInfo::from).collect();

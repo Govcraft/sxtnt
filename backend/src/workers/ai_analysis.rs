@@ -156,16 +156,27 @@ async fn analyze_pending_issues(db_pool: &PgPool, ai_service: &Arc<AIService>) -
 
 /// Detect themes for repositories
 async fn detect_themes(db_pool: &PgPool, ai_service: &Arc<AIService>) -> Result<()> {
-    // Get repos that need theme detection (have new issues since last detection)
+    // Get repos that need theme detection:
+    // - Have analyzed issues
+    // - Either have no themes yet, OR have issues analyzed after last theme detection
     let repos = sqlx::query!(
         r#"
         SELECT DISTINCT ur.id, ur.owner, ur.name
         FROM user_repositories ur
         JOIN cached_issues ci ON ur.id = ci.repo_id
-        LEFT JOIN detected_themes dt ON ur.id = dt.repo_id
         WHERE ur.is_active = true
           AND ci.ai_analyzed_at IS NOT NULL
-          AND (dt.updated_at IS NULL OR dt.updated_at < ci.synced_at)
+          AND (
+              -- No themes exist for this repo yet
+              NOT EXISTS (SELECT 1 FROM detected_themes dt WHERE dt.repo_id = ur.id)
+              -- OR there are issues analyzed after the most recent theme detection
+              OR EXISTS (
+                  SELECT 1 FROM cached_issues ci2
+                  JOIN detected_themes dt2 ON dt2.repo_id = ci2.repo_id
+                  WHERE ci2.repo_id = ur.id
+                    AND ci2.ai_analyzed_at > dt2.updated_at
+              )
+          )
         LIMIT 5
         "#
     )
@@ -185,7 +196,7 @@ async fn detect_themes(db_pool: &PgPool, ai_service: &Arc<AIService>) -> Result<
 async fn detect_themes_for_repo(db_pool: &PgPool, ai_service: &Arc<AIService>, repo_id: i64) -> Result<()> {
     info!("Detecting themes for repo {}", repo_id);
 
-    // Get all issues for this repo
+    // Get all analyzed issues for this repo (both open and closed)
     let issues = sqlx::query!(
         r#"
         SELECT
@@ -195,7 +206,7 @@ async fn detect_themes_for_repo(db_pool: &PgPool, ai_service: &Arc<AIService>, r
             labels,
             reactions_total
         FROM cached_issues
-        WHERE repo_id = $1 AND state = 'open'
+        WHERE repo_id = $1 AND ai_analyzed_at IS NOT NULL
         ORDER BY github_updated_at DESC
         LIMIT 100
         "#,

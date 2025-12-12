@@ -10,6 +10,7 @@ use crate::services::github::{GitHubService, GitHubIssue};
 /// Run a single GitHub sync cycle for all pending repositories
 pub async fn run_github_sync(db_pool: &PgPool) -> Result<()> {
     // Get repos that need syncing (pending status or stale)
+    // Exclude failed repos - they need manual intervention (token refresh) before retrying
     let repos = sqlx::query!(
         r#"
         SELECT
@@ -23,6 +24,7 @@ pub async fn run_github_sync(db_pool: &PgPool) -> Result<()> {
         FROM user_repositories ur
         JOIN users u ON ur.user_id = u.id
         WHERE ur.is_active = true
+          AND ur.sync_status != 'failed'
           AND (
               ur.sync_status = 'pending'
               OR ur.last_synced_at IS NULL
@@ -46,7 +48,18 @@ pub async fn run_github_sync(db_pool: &PgPool) -> Result<()> {
         let access_token = match &repo.access_token_encrypted {
             Some(token) => token.clone(),
             None => {
-                warn!("No access token for user {}, skipping repo {}", repo.user_id, repo.full_name);
+                warn!("No access token for user {}, marking repo {} as failed", repo.user_id, repo.full_name);
+                // Mark as failed so we don't keep retrying
+                let _ = sqlx::query!(
+                    r#"
+                    UPDATE user_repositories
+                    SET sync_status = 'failed', sync_error = 'No access token configured', updated_at = NOW()
+                    WHERE id = $1
+                    "#,
+                    repo.id
+                )
+                .execute(db_pool)
+                .await;
                 continue;
             }
         };
@@ -102,17 +115,49 @@ pub async fn sync_repo_by_id(db_pool: &PgPool, repo_id: i64) -> Result<()> {
     .context("Failed to fetch repo")?
     .ok_or_else(|| anyhow::anyhow!("Repository not found"))?;
 
-    let access_token = repo.access_token_encrypted
-        .ok_or_else(|| anyhow::anyhow!("No access token for user"))?;
+    let access_token = match repo.access_token_encrypted {
+        Some(token) => token,
+        None => {
+            // Mark as failed so periodic sync doesn't keep retrying
+            let _ = sqlx::query!(
+                r#"
+                UPDATE user_repositories
+                SET sync_status = 'failed', sync_error = 'No access token configured', updated_at = NOW()
+                WHERE id = $1
+                "#,
+                repo_id
+            )
+            .execute(db_pool)
+            .await;
+            return Err(anyhow::anyhow!("No access token for user"));
+        }
+    };
 
-    sync_repo(
+    let result = sync_repo(
         db_pool,
         repo.id,
         &repo.owner,
         &repo.name,
         &access_token,
         repo.last_synced_at,
-    ).await
+    ).await;
+
+    // If sync failed, mark as failed
+    if let Err(ref e) = result {
+        let _ = sqlx::query!(
+            r#"
+            UPDATE user_repositories
+            SET sync_status = 'failed', sync_error = $2, updated_at = NOW()
+            WHERE id = $1
+            "#,
+            repo_id,
+            e.to_string()
+        )
+        .execute(db_pool)
+        .await;
+    }
+
+    result
 }
 
 /// Sync a single repository

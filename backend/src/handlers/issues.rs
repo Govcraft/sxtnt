@@ -1,14 +1,10 @@
 //! Issue handlers
 
-use axum::{
-    extract::{Path, Query, State},
-    Json,
-};
+use acton_service::prelude::*;
 use serde::Deserialize;
 
 use crate::error::AppError;
 use crate::models::{IssueDetail, IssueInfo, IssueInfoRow, LivingSummaryInfo};
-use crate::AppState;
 
 /// Query parameters for listing issues
 #[derive(Debug, Deserialize)]
@@ -22,7 +18,12 @@ pub async fn list_issues(
     State(state): State<AppState>,
     Path(repo_id): Path<i64>,
     Query(query): Query<ListIssuesQuery>,
-) -> Result<Json<Vec<IssueInfo>>, AppError> {
+) -> std::result::Result<Json<Vec<IssueInfo>>, AppError> {
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     let limit = query.limit.unwrap_or(100).min(500);
     let offset = query.offset.unwrap_or(0);
 
@@ -58,7 +59,7 @@ pub async fn list_issues(
         limit,
         offset
     )
-    .fetch_all(&state.db)
+    .fetch_all(&db)
     .await?;
 
     let issues: Vec<IssueInfo> = rows.into_iter().map(IssueInfo::from).collect();
@@ -70,13 +71,18 @@ pub async fn list_issues(
 pub async fn get_issue(
     State(state): State<AppState>,
     Path(issue_id): Path<i64>,
-) -> Result<Json<IssueDetail>, AppError> {
+) -> std::result::Result<Json<IssueDetail>, AppError> {
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     let issue = sqlx::query_as!(
         crate::models::CachedIssue,
         r#"SELECT * FROM cached_issues WHERE id = $1"#,
         issue_id
     )
-    .fetch_optional(&state.db)
+    .fetch_optional(&db)
     .await?
     .ok_or_else(|| AppError::not_found("Issue not found"))?;
 
@@ -87,13 +93,18 @@ pub async fn get_issue(
 pub async fn get_issue_summary(
     State(state): State<AppState>,
     Path(issue_id): Path<i64>,
-) -> Result<Json<LivingSummaryInfo>, AppError> {
+) -> std::result::Result<Json<LivingSummaryInfo>, AppError> {
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     let summary = sqlx::query_as!(
         crate::models::LivingSummary,
         r#"SELECT * FROM living_summaries WHERE issue_id = $1"#,
         issue_id
     )
-    .fetch_optional(&state.db)
+    .fetch_optional(&db)
     .await?
     .ok_or_else(|| AppError::not_found("Summary not generated yet"))?;
 
@@ -111,7 +122,12 @@ pub struct SearchIssuesQuery {
 pub async fn search_issues(
     State(state): State<AppState>,
     Json(query): Json<SearchIssuesQuery>,
-) -> Result<Json<Vec<IssueInfo>>, AppError> {
+) -> std::result::Result<Json<Vec<IssueInfo>>, AppError> {
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     let limit = query.limit.unwrap_or(50).min(100);
     let search_term = format!("%{}%", query.q);
 
@@ -146,7 +162,7 @@ pub async fn search_issues(
         search_term,
         limit
     )
-    .fetch_all(&state.db)
+    .fetch_all(&db)
     .await?;
 
     let issues: Vec<IssueInfo> = rows.into_iter().map(IssueInfo::from).collect();

@@ -151,6 +151,16 @@ export const api = {
     })
   },
 
+  async refreshToken(data: {
+    github_id: number
+    access_token: string
+  }): Promise<void> {
+    return fetchAPI('/api/v1/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
+  },
+
   async getCurrentUser(): Promise<UserInfo> {
     return fetchAPI('/api/v1/me')
   },

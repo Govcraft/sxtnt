@@ -8,6 +8,8 @@ import { auth } from '@/lib/auth'
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { api, type RepositoryInfo } from '@/lib/api'
+import type { Session } from 'next-auth'
+import '@/types/session'
 
 export async function setCurrentRepository(repoFullName: string) {
   const session = await auth()
@@ -47,6 +49,25 @@ export async function getTrackedRepositories(): Promise<RepositoryInfo[]> {
 }
 
 /**
+ * Refresh the user's access token in the backend
+ * This ensures the backend has the latest token with updated OAuth scopes
+ */
+async function refreshBackendToken(session: Session | null) {
+  if (!session?.user?.githubId || !session?.accessToken) {
+    return
+  }
+
+  try {
+    await api.refreshToken({
+      github_id: session.user.githubId,
+      access_token: session.accessToken,
+    })
+  } catch (error) {
+    console.error('Failed to refresh backend token:', error)
+  }
+}
+
+/**
  * Add a repository to track in the backend
  */
 export async function trackRepository(
@@ -58,6 +79,9 @@ export async function trackRepository(
   if (!session?.accessToken) {
     throw new Error('Unauthorized')
   }
+
+  // Refresh the backend token to ensure it has latest OAuth scopes
+  await refreshBackendToken(session)
 
   const repo = await api.addRepository({
     github_repo_id: githubRepoId,
@@ -103,6 +127,9 @@ export async function syncRepository(repoId: number): Promise<void> {
   if (!session?.accessToken) {
     throw new Error('Unauthorized')
   }
+
+  // Refresh the backend token to ensure it has latest OAuth scopes
+  await refreshBackendToken(session)
 
   await api.triggerSyncRepo(repoId)
 

@@ -1,22 +1,22 @@
 //! Repository management handlers
 
-use axum::{
-    extract::{Path, State},
-    http::StatusCode,
-    Json,
-};
-use serde::Serialize;
+use acton_service::prelude::*;
 
 use crate::error::AppError;
 use crate::models::{AddRepositoryRequest, RepositoryInfo};
 use crate::services::GitHubService;
-use crate::AppState;
 
 /// GET /repositories - List user's tracked repositories
 pub async fn list_repositories(
     State(state): State<AppState>,
     // TODO: Extract user_id from JWT
-) -> Result<Json<Vec<RepositoryInfo>>, AppError> {
+) -> std::result::Result<Json<Vec<RepositoryInfo>>, AppError> {
+    // Get database pool from framework-managed state
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     // For now, list all repos (in production, filter by user_id from JWT)
     let repos = sqlx::query_as!(
         RepositoryInfo,
@@ -34,7 +34,7 @@ pub async fn list_repositories(
         ORDER BY full_name
         "#
     )
-    .fetch_all(&state.db)
+    .fetch_all(&db)
     .await?;
 
     Ok(Json(repos))
@@ -45,7 +45,13 @@ pub async fn add_repository(
     State(state): State<AppState>,
     // TODO: Extract user_id from JWT
     Json(request): Json<AddRepositoryRequest>,
-) -> Result<Json<RepositoryInfo>, AppError> {
+) -> std::result::Result<Json<RepositoryInfo>, AppError> {
+    // Get database pool from framework-managed state
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     // For now, use user_id = 1 (in production, get from JWT)
     let user_id: i64 = 1;
     let full_name = format!("{}/{}", request.owner, request.name);
@@ -75,7 +81,7 @@ pub async fn add_repository(
         request.name,
         full_name,
     )
-    .fetch_one(&state.db)
+    .fetch_one(&db)
     .await?;
 
     Ok(Json(repo))
@@ -85,12 +91,18 @@ pub async fn add_repository(
 pub async fn remove_repository(
     State(state): State<AppState>,
     Path(repo_id): Path<i64>,
-) -> Result<StatusCode, AppError> {
+) -> std::result::Result<StatusCode, AppError> {
+    // Get database pool from framework-managed state
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     let result = sqlx::query!(
         r#"DELETE FROM user_repositories WHERE id = $1"#,
         repo_id
     )
-    .execute(&state.db)
+    .execute(&db)
     .await?;
 
     if result.rows_affected() == 0 {
@@ -104,7 +116,13 @@ pub async fn remove_repository(
 pub async fn toggle_repository(
     State(state): State<AppState>,
     Path(repo_id): Path<i64>,
-) -> Result<Json<RepositoryInfo>, AppError> {
+) -> std::result::Result<Json<RepositoryInfo>, AppError> {
+    // Get database pool from framework-managed state
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     let repo = sqlx::query_as!(
         RepositoryInfo,
         r#"
@@ -123,7 +141,7 @@ pub async fn toggle_repository(
         "#,
         repo_id
     )
-    .fetch_optional(&state.db)
+    .fetch_optional(&db)
     .await?
     .ok_or_else(|| AppError::not_found("Repository not found"))?;
 
@@ -133,22 +151,26 @@ pub async fn toggle_repository(
 /// GET /repositories/available - List available GitHub repos for user
 pub async fn list_available_repositories(
     State(state): State<AppState>,
-) -> Result<Json<Vec<GitHubRepoInfo>>, AppError> {
+) -> std::result::Result<Json<Vec<GitHubRepoInfo>>, AppError> {
+    // Get database pool from framework-managed state
+    let db = state
+        .db()
+        .await
+        .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
+
     // Get first user's access token (in production, get from JWT user)
-    let user = sqlx::query!(
-        r#"SELECT access_token_encrypted FROM users LIMIT 1"#
-    )
-    .fetch_optional(&state.db)
-    .await?
-    .ok_or_else(|| AppError::not_found("No users found"))?;
+    let user = sqlx::query!(r#"SELECT access_token_encrypted FROM users LIMIT 1"#)
+        .fetch_optional(&db)
+        .await?
+        .ok_or_else(|| AppError::not_found("No users found"))?;
 
     let access_token = user
         .access_token_encrypted
         .ok_or_else(|| AppError::forbidden("No GitHub access token"))?;
 
     // Fetch repos from GitHub
-    let github = GitHubService::new(&access_token)
-        .map_err(|e| AppError::internal(e.to_string()))?;
+    let github =
+        GitHubService::new(&access_token).map_err(|e| AppError::internal(e.to_string()))?;
 
     let repos = github
         .get_user_repositories()

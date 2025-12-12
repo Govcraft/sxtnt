@@ -17,6 +17,11 @@ import {
 } from '@/src/components/organisms/application-shell'
 import type { SearchResult } from '@/src/components/organisms/search-command-palette'
 
+// Exponential backoff configuration
+const INITIAL_BACKOFF_MS = 1000
+const MAX_BACKOFF_MS = 60000
+const MAX_RETRY_ATTEMPTS = 5
+
 interface Props {
   children: React.ReactNode
   repositories: Repository[]
@@ -48,6 +53,9 @@ export function ApplicationShellWrapper({
   const [isSyncing, setIsSyncing] = useState(false)
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const initialRepoSetRef = useRef(false)
+  const trackRetryCountRef = useRef(0)
+  const trackRetryTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const trackAttemptedRef = useRef(false)
 
   // Set initial repository cookie on first load (only once)
   useEffect(() => {
@@ -59,26 +67,75 @@ export function ApplicationShellWrapper({
     }
   }, [needsInitialRepo, initialRepoFullName])
 
-  // Auto-track repository if not tracked
+  // Reset retry state when repo changes
   useEffect(() => {
-    if (initialRepo && !isCurrentRepoTracked && !isSyncing) {
-      setIsSyncing(true)
-      startTransition(async () => {
-        try {
-          await trackRepository(
-            parseInt(initialRepo.id, 10),
-            initialRepo.owner,
-            initialRepo.name
-          )
-          router.refresh()
-        } catch (error) {
-          console.error('Failed to track repository:', error)
-        } finally {
-          setIsSyncing(false)
-        }
-      })
+    trackRetryCountRef.current = 0
+    trackAttemptedRef.current = false
+    if (trackRetryTimeoutRef.current) {
+      clearTimeout(trackRetryTimeoutRef.current)
+      trackRetryTimeoutRef.current = null
     }
+  }, [initialRepo?.id])
+
+  // Auto-track repository if not tracked (with exponential backoff)
+  useEffect(() => {
+    // Skip if already tracked, currently syncing, or already attempted for this repo
+    if (!initialRepo || isCurrentRepoTracked || isSyncing || trackAttemptedRef.current) {
+      return
+    }
+
+    // Skip if we've exceeded max retries
+    if (trackRetryCountRef.current >= MAX_RETRY_ATTEMPTS) {
+      console.warn(`Max retry attempts (${MAX_RETRY_ATTEMPTS}) reached for tracking repository`)
+      return
+    }
+
+    trackAttemptedRef.current = true
+    setIsSyncing(true)
+
+    const attemptTrack = async () => {
+      try {
+        await trackRepository(
+          parseInt(initialRepo.id, 10),
+          initialRepo.owner,
+          initialRepo.name
+        )
+        trackRetryCountRef.current = 0 // Reset on success
+        router.refresh()
+      } catch (error) {
+        console.error('Failed to track repository:', error)
+        trackRetryCountRef.current += 1
+
+        // Schedule retry with exponential backoff
+        if (trackRetryCountRef.current < MAX_RETRY_ATTEMPTS) {
+          const backoffMs = Math.min(
+            INITIAL_BACKOFF_MS * Math.pow(2, trackRetryCountRef.current - 1),
+            MAX_BACKOFF_MS
+          )
+          console.log(`Retrying in ${backoffMs}ms (attempt ${trackRetryCountRef.current}/${MAX_RETRY_ATTEMPTS})`)
+          trackRetryTimeoutRef.current = setTimeout(() => {
+            trackAttemptedRef.current = false // Allow retry
+            setIsSyncing(false)
+          }, backoffMs)
+          return // Don't set isSyncing to false yet
+        }
+      }
+      setIsSyncing(false)
+    }
+
+    startTransition(() => {
+      attemptTrack()
+    })
   }, [initialRepo, isCurrentRepoTracked, isSyncing, router])
+
+  // Cleanup retry timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (trackRetryTimeoutRef.current) {
+        clearTimeout(trackRetryTimeoutRef.current)
+      }
+    }
+  }, [])
 
   // Load recent searches from localStorage on mount
   useEffect(() => {
