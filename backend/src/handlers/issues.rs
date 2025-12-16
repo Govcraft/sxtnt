@@ -11,9 +11,12 @@ use crate::models::{IssueDetail, IssueInfo, IssueInfoRow, LivingSummaryInfo};
 pub struct ListIssuesQuery {
     pub limit: Option<i64>,
     pub offset: Option<i64>,
+    /// Filter by state: "open", "closed", or "all". Defaults to "open"
+    pub state: Option<String>,
 }
 
 /// GET /repositories/:repo_id/issues - List issues for a repository
+/// Defaults to showing only open issues (issues that need attention)
 pub async fn list_issues(
     State(state): State<AppState>,
     Path(repo_id): Path<i64>,
@@ -26,41 +29,80 @@ pub async fn list_issues(
 
     let limit = query.limit.unwrap_or(100).min(500);
     let offset = query.offset.unwrap_or(0);
+    let state_filter = query.state.as_deref().unwrap_or("open");
 
-    let rows = sqlx::query_as!(
-        IssueInfoRow,
-        r#"
-        SELECT
-            id,
-            issue_number,
-            title,
-            body,
-            state,
-            author_username,
-            author_avatar_url,
-            labels,
-            assignees,
-            COALESCE(reactions_total, 0) as "reactions_total!",
-            COALESCE(comment_count, 0) as "comment_count!",
-            github_created_at,
-            github_updated_at,
-            html_url,
-            ai_priority,
-            ai_priority_score,
-            ai_demand_signal,
-            ai_summary,
-            ai_analyzed_at
-        FROM cached_issues
-        WHERE repo_id = $1
-        ORDER BY github_updated_at DESC
-        LIMIT $2 OFFSET $3
-        "#,
-        repo_id,
-        limit,
-        offset
-    )
-    .fetch_all(&db)
-    .await?;
+    let rows = if state_filter == "all" {
+        sqlx::query_as!(
+            IssueInfoRow,
+            r#"
+            SELECT
+                id,
+                issue_number,
+                title,
+                body,
+                state,
+                author_username,
+                author_avatar_url,
+                labels,
+                assignees,
+                COALESCE(reactions_total, 0) as "reactions_total!",
+                COALESCE(comment_count, 0) as "comment_count!",
+                github_created_at,
+                github_updated_at,
+                html_url,
+                ai_priority,
+                ai_priority_score,
+                ai_demand_signal,
+                ai_summary,
+                ai_analyzed_at
+            FROM cached_issues
+            WHERE repo_id = $1
+            ORDER BY github_updated_at DESC
+            LIMIT $2 OFFSET $3
+            "#,
+            repo_id,
+            limit,
+            offset
+        )
+        .fetch_all(&db)
+        .await?
+    } else {
+        sqlx::query_as!(
+            IssueInfoRow,
+            r#"
+            SELECT
+                id,
+                issue_number,
+                title,
+                body,
+                state,
+                author_username,
+                author_avatar_url,
+                labels,
+                assignees,
+                COALESCE(reactions_total, 0) as "reactions_total!",
+                COALESCE(comment_count, 0) as "comment_count!",
+                github_created_at,
+                github_updated_at,
+                html_url,
+                ai_priority,
+                ai_priority_score,
+                ai_demand_signal,
+                ai_summary,
+                ai_analyzed_at
+            FROM cached_issues
+            WHERE repo_id = $1 AND state = $4
+            ORDER BY github_updated_at DESC
+            LIMIT $2 OFFSET $3
+            "#,
+            repo_id,
+            limit,
+            offset,
+            state_filter
+        )
+        .fetch_all(&db)
+        .await?
+    };
 
     let issues: Vec<IssueInfo> = rows.into_iter().map(IssueInfo::from).collect();
 

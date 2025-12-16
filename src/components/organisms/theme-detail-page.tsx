@@ -3,22 +3,16 @@
 import * as React from 'react'
 import clsx from 'clsx'
 import {
-  ArrowTopRightOnSquareIcon,
   DocumentArrowDownIcon,
   ArchiveBoxIcon,
-  FlagIcon,
   ChevronRightIcon,
   QuestionMarkCircleIcon,
   RectangleStackIcon,
-  BuildingOffice2Icon,
   ChatBubbleLeftIcon,
   HandThumbUpIcon,
-  UserGroupIcon,
-  LinkIcon,
   SparklesIcon,
 } from '@heroicons/react/20/solid'
 import { Button } from '@/src/components/atoms/button'
-import { Badge } from '@/src/components/atoms/badge'
 import { Heading } from '@/src/components/atoms/heading'
 import { Text } from '@/src/components/atoms/text'
 import { Divider } from '@/src/components/atoms/divider'
@@ -26,12 +20,6 @@ import { TrendBadge, type TrendDirection } from '@/src/components/atoms/trend-ba
 import { Skeleton } from '@/src/components/atoms/skeleton'
 import { Breadcrumb, type BreadcrumbItem } from '@/src/components/molecules/breadcrumb'
 import { TabBar, type TabItem } from '@/src/components/molecules/tab-bar'
-import {
-  Dropdown,
-  DropdownButton,
-  DropdownMenu,
-  DropdownItem,
-} from '@/src/components/atoms/dropdown'
 
 // =============================================================================
 // Types
@@ -52,18 +40,6 @@ export interface ThemeIssue {
 }
 
 /**
- * Enterprise user data
- */
-export interface EnterpriseUser {
-  /** User or organization name */
-  name: string
-  /** Display label (e.g., "reporter", "engineer") */
-  type: string
-  /** Number of issues from this user */
-  issueCount: number
-}
-
-/**
  * Related theme data
  */
 export interface RelatedTheme {
@@ -73,18 +49,6 @@ export interface RelatedTheme {
   name: string
   /** Number of shared issues */
   sharedIssueCount: number
-}
-
-/**
- * Goal data for linking
- */
-export interface Goal {
-  /** Goal ID */
-  id: string
-  /** Goal name */
-  name: string
-  /** Target release or milestone */
-  targetRelease?: string
 }
 
 /**
@@ -122,20 +86,12 @@ export interface ThemeDetailPageProps extends React.HTMLAttributes<HTMLDivElemen
   topIssues?: ThemeIssue[]
   /** Maximum issues to show */
   maxTopIssues?: number
-  /** Enterprise users associated with this theme */
-  enterpriseUsers?: EnterpriseUser[]
   /** Related themes with shared issues */
   relatedThemes?: RelatedTheme[]
-  /** Unique commenters count */
-  uniqueCommenters?: number
-  /** Enterprise indicator count */
-  enterpriseIndicatorCount?: number
+  /** Total comments count across all issues */
+  totalComments?: number
   /** Total reactions count */
   totalReactions?: number
-  /** Available goals for linking */
-  availableGoals?: Goal[]
-  /** Currently linked goal */
-  linkedGoal?: Goal
   /** Loading state */
   loading?: boolean
   /** Active tab */
@@ -148,8 +104,6 @@ export interface ThemeDetailPageProps extends React.HTMLAttributes<HTMLDivElemen
   onViewAllIssues?: () => void
   /** Callback when related theme is clicked */
   onRelatedThemeClick?: (themeId: string) => void
-  /** Callback when Link to Goal is clicked */
-  onLinkToGoal?: (goalId: string) => void
   /** Callback when Export Theme is clicked */
   onExportTheme?: () => void
   /** Callback when Archive Theme is clicked */
@@ -264,7 +218,7 @@ function Sparkline({ data, width = 200, height = 60, className }: SparklineProps
  */
 export function ThemeDetailPage({
   className,
-  id,
+  id: _id,
   name,
   description,
   issueCount,
@@ -276,20 +230,15 @@ export function ThemeDetailPage({
   trendData = [],
   topIssues = [],
   maxTopIssues = 5,
-  enterpriseUsers = [],
   relatedThemes = [],
-  uniqueCommenters,
-  enterpriseIndicatorCount,
+  totalComments,
   totalReactions,
-  availableGoals = [],
-  linkedGoal,
   loading = false,
   activeTab,
   onTabChange,
   onIssueClick,
   onViewAllIssues,
   onRelatedThemeClick,
-  onLinkToGoal,
   onExportTheme,
   onArchiveTheme,
   onExplainConfidence,
@@ -443,7 +392,7 @@ export function ThemeDetailPage({
                   Demand Breakdown
                 </h2>
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div className="flex items-start gap-3">
                     <HandThumbUpIcon className="mt-0.5 size-5 text-zinc-400" />
                     <div>
@@ -455,47 +404,15 @@ export function ThemeDetailPage({
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <UserGroupIcon className="mt-0.5 size-5 text-zinc-400" />
+                    <ChatBubbleLeftIcon className="mt-0.5 size-5 text-zinc-400" />
                     <div>
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400">Unique Commenters</p>
+                      <p className="text-sm text-zinc-500 dark:text-zinc-400">Total Comments</p>
                       <p className="text-xl font-bold text-zinc-900 dark:text-white">
-                        {uniqueCommenters ?? '—'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <BuildingOffice2Icon className="mt-0.5 size-5 text-zinc-400" />
-                    <div>
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400">Enterprise Indicators</p>
-                      <p className="text-xl font-bold text-zinc-900 dark:text-white">
-                        {enterpriseIndicatorCount ?? enterpriseUsers.length}
+                        {totalComments?.toLocaleString() ?? '—'}
                       </p>
                     </div>
                   </div>
                 </div>
-
-                {/* Enterprise Users List */}
-                {enterpriseUsers.length > 0 && (
-                  <div className="mt-6 rounded-lg border border-zinc-100 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800">
-                    <h3 className="mb-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                      Enterprise Users ({enterpriseUsers.length})
-                    </h3>
-                    <ul className="space-y-2">
-                      {enterpriseUsers.map((user, index) => (
-                        <li key={index} className="flex items-center justify-between text-sm">
-                          <span className="text-zinc-600 dark:text-zinc-400">
-                            <span className="font-medium text-zinc-900 dark:text-white">@{user.name}</span>
-                            {' '}{user.type}
-                          </span>
-                          <span className="text-zinc-500 dark:text-zinc-400">
-                            ({user.issueCount} issue{user.issueCount !== 1 ? 's' : ''})
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
               </div>
 
               {/* Top Issues by Demand */}
@@ -675,30 +592,6 @@ export function ThemeDetailPage({
             </div>
           )}
 
-          {/* Linked Goal */}
-          <div className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900">
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              Roadmap Goal
-            </h2>
-            {linkedGoal ? (
-              <div className="flex items-center gap-3">
-                <FlagIcon className="size-5 text-blue-500" />
-                <div>
-                  <p className="font-medium text-zinc-900 dark:text-white">{linkedGoal.name}</p>
-                  {linkedGoal.targetRelease && (
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                      Target: {linkedGoal.targetRelease}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center gap-3 text-zinc-500 dark:text-zinc-400">
-                <LinkIcon className="size-5" />
-                <span className="text-sm">Not linked to a goal</span>
-              </div>
-            )}
-          </div>
         </div>
       </div>
 
@@ -706,26 +599,6 @@ export function ThemeDetailPage({
 
       {/* Actions */}
       <div className="flex flex-wrap items-center gap-3">
-        {/* Link to Goal Dropdown */}
-        {availableGoals.length > 0 && onLinkToGoal && (
-          <Dropdown>
-            <DropdownButton outline>
-              <FlagIcon className="size-4" data-slot="icon" />
-              Link to Goal
-            </DropdownButton>
-            <DropdownMenu anchor="bottom start">
-              {availableGoals.map((goal) => (
-                <DropdownItem key={goal.id} onClick={() => onLinkToGoal(goal.id)}>
-                  {goal.name}
-                  {goal.targetRelease && (
-                    <span className="ml-2 text-xs text-zinc-500">({goal.targetRelease})</span>
-                  )}
-                </DropdownItem>
-              ))}
-            </DropdownMenu>
-          </Dropdown>
-        )}
-
         {onExportTheme && (
           <Button outline onClick={onExportTheme}>
             <DocumentArrowDownIcon className="size-4" data-slot="icon" />

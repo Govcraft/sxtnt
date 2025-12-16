@@ -3,9 +3,7 @@ import {
   ThemeDetailPage,
   ThemeDetailPageSkeleton,
   type ThemeIssue,
-  type EnterpriseUser,
   type RelatedTheme,
-  type Goal,
   type TrendDataPoint,
 } from '@/src/components/organisms/theme-detail-page'
 
@@ -29,11 +27,11 @@ Per **wireframes WF-5**, the Theme Detail Page provides:
 - Breadcrumb navigation context
 - Theme header with name, trend direction, and key metrics
 - Tab navigation: Overview, Issues, Demand Analysis, Related Themes
-- Demand breakdown with enterprise user indicators
-- 30-day trend sparkline visualization
+- Demand breakdown with reactions and comments
+- 30-day trend sparkline visualization (when historical data available)
 - Top issues ranked by demand
 - Related themes panel
-- Actions: Link to Goal, Export Theme, Archive Theme
+- Actions: Export Theme, Archive Theme
 
 ## Usage
 
@@ -48,7 +46,6 @@ import { ThemeDetailPage } from '@/src/components/organisms'
   totalDemand={231}
   confidence={85}
   trend="growing"
-  trendPercentage={34}
   onIssueClick={(num) => navigate(\`/issues/\${num}\`)}
 />
 \`\`\`
@@ -58,7 +55,6 @@ import { ThemeDetailPage } from '@/src/components/organisms'
 - **Responsive Layout**: 5-column grid on desktop, stacked on mobile
 - **Tab Navigation**: Switch between Overview, Issues, Demand, and Related
 - **Sparkline Chart**: SVG-based trend visualization
-- **Enterprise Indicators**: Highlight business-critical themes
 - **Skeleton Loading**: Smooth loading states
 - **Dark Mode**: Full dark mode support
 - **Accessibility**: ARIA labels, keyboard navigation, semantic markup
@@ -102,22 +98,10 @@ const sampleTopIssues: ThemeIssue[] = [
   { number: 989, title: 'Slow query performance with filters', demand: 8, status: 'closed' },
 ]
 
-const sampleEnterpriseUsers: EnterpriseUser[] = [
-  { name: 'acme-corp', type: 'reporter', issueCount: 3 },
-  { name: 'bigco', type: 'engineer', issueCount: 2 },
-  { name: 'enterprise.com', type: 'domain', issueCount: 3 },
-]
-
 const sampleRelatedThemes: RelatedTheme[] = [
   { id: 'memory-1', name: 'Memory Management', sharedIssueCount: 6 },
   { id: 'windows-1', name: 'Windows Support', sharedIssueCount: 4 },
   { id: 'startup-1', name: 'Startup Performance', sharedIssueCount: 3 },
-]
-
-const sampleGoals: Goal[] = [
-  { id: 'v21', name: 'v2.1 Performance Release', targetRelease: 'January 2025' },
-  { id: 'v30', name: 'v3.0 Major Rewrite', targetRelease: 'Q2 2025' },
-  { id: 'docs', name: 'Documentation Overhaul', targetRelease: 'March 2025' },
 ]
 
 // Generate realistic trend data (30 days)
@@ -155,28 +139,16 @@ export const Default: Story = {
     keywords: ['slow', 'timeout', 'memory', 'CPU', 'benchmark'],
     trendData: sampleTrendData,
     topIssues: sampleTopIssues,
-    enterpriseUsers: sampleEnterpriseUsers,
     relatedThemes: sampleRelatedThemes,
-    availableGoals: sampleGoals,
-    uniqueCommenters: 47,
-    enterpriseIndicatorCount: 8,
+    totalComments: 156,
     totalReactions: 231,
     onTabChange: (tab) => console.log('Tab changed:', tab),
     onIssueClick: (num) => console.log('Issue clicked:', num),
     onViewAllIssues: () => console.log('View all issues clicked'),
-    onRelatedThemeClick: (id) => console.log('Related theme clicked:', id),
-    onLinkToGoal: (id) => console.log('Link to goal:', id),
+    onRelatedThemeClick: (id: string) => console.log('Related theme clicked:', id),
     onExportTheme: () => console.log('Export theme clicked'),
     onArchiveTheme: () => console.log('Archive theme clicked'),
     onExplainConfidence: () => console.log('Explain confidence clicked'),
-  },
-}
-
-export const WithLinkedGoal: Story = {
-  name: 'With Linked Goal',
-  args: {
-    ...Default.args,
-    linkedGoal: { id: 'v21', name: 'v2.1 Performance Release', targetRelease: 'January 2025' },
   },
 }
 
@@ -208,8 +180,7 @@ export const DecliningTrend: Story = {
     trend: 'declining',
     trendPercentage: -12,
     keywords: ['docs', 'readme', 'api', 'examples', 'guide'],
-    enterpriseUsers: [],
-    enterpriseIndicatorCount: 0,
+    totalComments: 24,
   },
 }
 
@@ -238,16 +209,6 @@ export const LowConfidence: Story = {
     confidence: 35,
     name: 'Miscellaneous',
     description: 'Uncategorized issues that may belong to multiple themes.',
-    enterpriseUsers: [],
-  },
-}
-
-export const NoEnterpriseUsers: Story = {
-  name: 'No Enterprise Users',
-  args: {
-    ...Default.args,
-    enterpriseUsers: [],
-    enterpriseIndicatorCount: 0,
   },
 }
 
@@ -279,7 +240,6 @@ export const FewIssues: Story = {
     totalDemand: 15,
     confidence: 72,
     topIssues: sampleTopIssues.slice(0, 3),
-    enterpriseUsers: [],
     relatedThemes: [],
   },
 }
@@ -295,7 +255,6 @@ export const NoIssues: Story = {
     confidence: 45,
     trend: 'stable',
     topIssues: [],
-    enterpriseUsers: [],
     relatedThemes: [],
     trendData: [],
   },
@@ -353,8 +312,6 @@ export const NoActions: Story = {
   name: 'No Actions',
   args: {
     ...Default.args,
-    availableGoals: [],
-    onLinkToGoal: undefined,
     onExportTheme: undefined,
     onArchiveTheme: undefined,
   },
@@ -370,7 +327,7 @@ export const RealWorld_Performance: Story = {
     docs: {
       description: {
         story:
-          'A realistic performance theme based on WF-5 wireframe with growing demand from enterprise customers.',
+          'A realistic performance theme based on WF-5 wireframe with growing demand.',
       },
     },
   },
@@ -387,18 +344,13 @@ export const RealWorld_Performance: Story = {
     keywords: ['slow', 'timeout', 'memory', 'CPU', 'benchmark'],
     trendData: sampleTrendData,
     topIssues: sampleTopIssues,
-    enterpriseUsers: sampleEnterpriseUsers,
     relatedThemes: sampleRelatedThemes,
-    availableGoals: sampleGoals,
-    linkedGoal: sampleGoals[0],
-    uniqueCommenters: 47,
-    enterpriseIndicatorCount: 8,
+    totalComments: 156,
     totalReactions: 231,
     onTabChange: (tab) => console.log('Tab changed:', tab),
     onIssueClick: (num) => console.log('Issue clicked:', num),
     onViewAllIssues: () => console.log('View all issues clicked'),
-    onRelatedThemeClick: (id) => console.log('Related theme clicked:', id),
-    onLinkToGoal: (id) => console.log('Link to goal:', id),
+    onRelatedThemeClick: (id: string) => console.log('Related theme clicked:', id),
     onExportTheme: () => console.log('Export theme clicked'),
     onArchiveTheme: () => console.log('Archive theme clicked'),
     onExplainConfidence: () => console.log('Explain confidence clicked'),
@@ -410,7 +362,7 @@ export const RealWorld_Authentication: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'Authentication theme with stable trend and medium enterprise impact.',
+        story: 'Authentication theme with stable trend.',
       },
     },
   },
@@ -431,20 +383,16 @@ export const RealWorld_Authentication: Story = {
       { number: 1198, title: 'OAuth flow broken after update', demand: 34, status: 'open' },
       { number: 1156, title: 'Session timeout too aggressive', demand: 8, status: 'closed' },
     ],
-    enterpriseUsers: [{ name: 'secure-corp', type: 'reporter', issueCount: 2 }],
     relatedThemes: [
       { id: 'security-1', name: 'Security', sharedIssueCount: 5 },
       { id: 'oauth-1', name: 'OAuth Integration', sharedIssueCount: 3 },
     ],
-    availableGoals: sampleGoals,
-    uniqueCommenters: 23,
-    enterpriseIndicatorCount: 2,
+    totalComments: 67,
     totalReactions: 89,
     onTabChange: (tab) => console.log('Tab changed:', tab),
     onIssueClick: (num) => console.log('Issue clicked:', num),
     onViewAllIssues: () => console.log('View all issues clicked'),
-    onRelatedThemeClick: (id) => console.log('Related theme clicked:', id),
-    onLinkToGoal: (id) => console.log('Link to goal:', id),
+    onRelatedThemeClick: (id: string) => console.log('Related theme clicked:', id),
     onExportTheme: () => console.log('Export theme clicked'),
     onArchiveTheme: () => console.log('Archive theme clicked'),
     onExplainConfidence: () => console.log('Explain confidence clicked'),
@@ -479,18 +427,13 @@ export const RealWorld_Documentation: Story = {
       { number: 1220, title: 'Missing TypeScript types docs', demand: 12, status: 'open' },
       { number: 1198, title: 'Installation guide incomplete', demand: 7, status: 'closed' },
     ],
-    enterpriseUsers: [],
     relatedThemes: [{ id: 'api-1', name: 'API Design', sharedIssueCount: 2 }],
-    availableGoals: [sampleGoals[2]],
-    linkedGoal: sampleGoals[2],
-    uniqueCommenters: 12,
-    enterpriseIndicatorCount: 0,
+    totalComments: 24,
     totalReactions: 34,
     onTabChange: (tab) => console.log('Tab changed:', tab),
     onIssueClick: (num) => console.log('Issue clicked:', num),
     onViewAllIssues: () => console.log('View all issues clicked'),
-    onRelatedThemeClick: (id) => console.log('Related theme clicked:', id),
-    onLinkToGoal: (id) => console.log('Link to goal:', id),
+    onRelatedThemeClick: (id: string) => console.log('Related theme clicked:', id),
     onExportTheme: () => console.log('Export theme clicked'),
     onArchiveTheme: () => console.log('Archive theme clicked'),
     onExplainConfidence: () => console.log('Explain confidence clicked'),

@@ -486,18 +486,50 @@ export function SearchEmpty({ query, onClearSearch, onNewSearch }: SearchEmptyPr
 }
 
 export interface ThemesEmptyProps {
-  /** Whether this is a first-time user */
+  /** Whether this is a first-time user (no repo connected) */
   isFirstTime?: boolean
+  /** Whether the repo has no open issues */
+  hasNoOpenIssues?: boolean
   /** Callback to connect a repository */
   onConnectRepo?: () => void
   /** Callback to learn more about themes */
   onLearnMore?: () => void
+  /** Callback to view closed issues */
+  onViewClosedIssues?: () => void
 }
 
 /**
  * Empty state for themes list
  */
-export function ThemesEmpty({ isFirstTime, onConnectRepo, onLearnMore }: ThemesEmptyProps) {
+export function ThemesEmpty({
+  isFirstTime,
+  hasNoOpenIssues,
+  onConnectRepo,
+  onLearnMore,
+  onViewClosedIssues,
+}: ThemesEmptyProps) {
+  // All caught up - no open issues to analyze
+  if (hasNoOpenIssues) {
+    return (
+      <EmptyState
+        variant="custom"
+        size="lg"
+        icon={InboxIcon}
+        title="All caught up!"
+        description="There are no open issues in this repository. Themes are detected from open issues that need attention."
+        secondaryAction={
+          onViewClosedIssues
+            ? {
+                label: 'View Closed Issues',
+                onClick: onViewClosedIssues,
+                variant: 'secondary',
+              }
+            : undefined
+        }
+      />
+    )
+  }
+
   return (
     <EmptyState
       variant="no-themes"

@@ -10,10 +10,7 @@ import { useRouter } from 'next/navigation'
 import {
   ThemeDetailPage,
   type ThemeIssue,
-  type EnterpriseUser,
   type RelatedTheme,
-  type Goal,
-  type TrendDataPoint,
 } from '@/src/components/organisms/theme-detail-page'
 import type { TrendDirection } from '@/src/components/atoms/trend-badge'
 import type { BreadcrumbItem } from '@/src/components/molecules/breadcrumb'
@@ -38,6 +35,7 @@ export interface IssueForTheme {
   number: number
   title: string
   reactions: number
+  comments: number
   status: 'open' | 'closed'
 }
 
@@ -45,8 +43,6 @@ interface Props {
   theme: ThemeDetailData
   issues: IssueForTheme[]
   relatedThemes: ThemeDetailData[]
-  repositoryOwner: string
-  repositoryName: string
 }
 
 // =============================================================================
@@ -57,11 +53,9 @@ export function ThemeDetailWrapper({
   theme,
   issues,
   relatedThemes,
-  repositoryOwner,
-  repositoryName,
 }: Props) {
   const router = useRouter()
-  const [isPending, startTransition] = useTransition()
+  const [, startTransition] = useTransition()
 
   // State
   const [activeTab, setActiveTab] = useState<'overview' | 'issues' | 'demand' | 'related'>('overview')
@@ -77,39 +71,21 @@ export function ThemeDetailWrapper({
       status: issue.status,
     }))
 
-  // Calculate metrics
+  // Calculate metrics from real data
   const totalDemand = issues.reduce((sum, issue) => sum + issue.reactions, 0)
-  const uniqueCommenters = Math.ceil(issues.length * 1.5) // Mock approximation
+  const totalComments = issues.reduce((sum, issue) => sum + issue.comments, 0)
   const totalReactions = totalDemand
 
   // Map trend to TrendDirection type
   const trendDirection: TrendDirection = theme.trend
 
-  // Generate mock trend data (30 days)
-  const trendData: TrendDataPoint[] = Array.from({ length: 30 }, (_, i) => ({
-    label: `Day ${i + 1}`,
-    value: Math.floor(Math.random() * 10) + theme.issueCount - 5,
-  }))
-
-  // Transform related themes
+  // Related themes - we don't have shared issue data from API yet
+  // Show them without shared counts for now
   const relatedThemeData: RelatedTheme[] = relatedThemes.slice(0, 3).map((t) => ({
     id: t.id,
     name: t.name,
-    sharedIssueCount: Math.floor(Math.random() * 3) + 1,
+    sharedIssueCount: 0, // API doesn't provide this yet
   }))
-
-  // Mock enterprise users (would come from analysis)
-  const enterpriseUsers: EnterpriseUser[] = [
-    { name: 'Acme Corp', type: 'Enterprise Customer', issueCount: 3 },
-    { name: 'TechStart', type: 'Startup User', issueCount: 2 },
-  ].filter(() => issues.length > 5)
-
-  // Mock available goals
-  const availableGoals: Goal[] = [
-    { id: 'goal-1', name: 'Q1 Release', targetRelease: 'v1.0' },
-    { id: 'goal-2', name: 'Performance Improvements', targetRelease: 'v1.1' },
-    { id: 'goal-3', name: 'User Experience Enhancements' },
-  ]
 
   // Breadcrumb items
   const breadcrumbItems: BreadcrumbItem[] = [
@@ -134,12 +110,6 @@ export function ThemeDetailWrapper({
   const handleRelatedThemeClick = useCallback((themeId: string) => {
     router.push(`/themes/${themeId}`)
   }, [router])
-
-  const handleLinkToGoal = useCallback((goalId: string) => {
-    // For now, navigate to roadmap with goal pre-selected
-    // Full goal linking would require database
-    router.push(`/roadmap?goal=${goalId}&theme=${theme.id}`)
-  }, [theme.id, router])
 
   const handleExportTheme = useCallback(async () => {
     const issueNumbers = issues.map((i) => i.number)
@@ -194,23 +164,24 @@ export function ThemeDetailWrapper({
       totalDemand={totalDemand}
       confidence={theme.confidence}
       trend={trendDirection}
-      trendPercentage={theme.trend === 'growing' ? 15 : theme.trend === 'declining' ? -10 : 0}
+      // trendPercentage requires historical data - not available from API yet
       keywords={theme.keywords}
-      trendData={trendData}
+      // trendData requires historical tracking - not available from API yet
       topIssues={topIssues}
       maxTopIssues={5}
-      enterpriseUsers={enterpriseUsers}
+      // enterpriseUsers requires user classification - not available from API yet
       relatedThemes={relatedThemeData}
-      uniqueCommenters={uniqueCommenters}
-      enterpriseIndicatorCount={enterpriseUsers.length}
+      // uniqueCommenters would require deduplication across issues - using totalComments instead
+      totalComments={totalComments}
+      // enterpriseIndicatorCount requires user classification - not available from API yet
       totalReactions={totalReactions}
-      availableGoals={availableGoals}
+      // availableGoals requires goals feature - not implemented yet
       activeTab={activeTab}
       onTabChange={handleTabChange}
       onIssueClick={handleIssueClick}
       onViewAllIssues={handleViewAllIssues}
       onRelatedThemeClick={handleRelatedThemeClick}
-      onLinkToGoal={handleLinkToGoal}
+      // onLinkToGoal disabled - goals feature not implemented yet
       onExportTheme={handleExportTheme}
       onArchiveTheme={handleArchiveTheme}
       onExplainConfidence={handleExplainConfidence}

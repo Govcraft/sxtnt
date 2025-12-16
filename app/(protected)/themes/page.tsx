@@ -49,8 +49,6 @@ export default async function ThemesPage() {
     )
   }
 
-  const [owner, repo] = currentRepo.split('/')
-
   // Get tracked repositories to find the backend repo ID
   const trackedRepos = await getTrackedRepositories()
   const trackedRepo = trackedRepos.find((r) => r.full_name === currentRepo)
@@ -71,17 +69,22 @@ export default async function ThemesPage() {
     )
   }
 
-  // Fetch themes from backend
-  const backendThemes = await api.listThemes(trackedRepo.id)
+  // Fetch themes and issues from backend
+  const [backendThemes, backendIssues] = await Promise.all([
+    api.listThemes(trackedRepo.id),
+    api.listIssues(trackedRepo.id), // Defaults to 'open' issues
+  ])
 
   // Transform to ThemeData format
   const themes = backendThemes.map(toThemeData)
 
+  // Check if repo has no open issues (all caught up!)
+  const hasNoOpenIssues = backendIssues.length === 0 && themes.length === 0
+
   return (
     <ThemesListWrapper
       themes={themes}
-      repositoryOwner={owner}
-      repositoryName={repo}
+      hasNoOpenIssues={hasNoOpenIssues}
     />
   )
 }

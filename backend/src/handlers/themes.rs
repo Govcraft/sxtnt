@@ -6,6 +6,7 @@ use crate::error::AppError;
 use crate::models::{IssueInfo, IssueInfoRow, ThemeDetail, ThemeInfo};
 
 /// GET /repositories/:repo_id/themes - List detected themes for a repository
+/// Only counts open issues - closed issues don't need attention
 pub async fn list_themes(
     State(state): State<AppState>,
     Path(repo_id): Path<i64>,
@@ -15,12 +16,30 @@ pub async fn list_themes(
         .await
         .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
 
+    // Get themes with open issue counts (not the stored count which includes closed)
     let themes = sqlx::query_as!(
         crate::models::DetectedTheme,
         r#"
-        SELECT *
-        FROM detected_themes
-        WHERE repo_id = $1
+        SELECT
+            dt.id,
+            dt.repo_id,
+            dt.theme_id,
+            dt.name,
+            dt.description,
+            dt.keywords,
+            -- Count only open issues instead of using stored issue_count
+            (
+                SELECT COUNT(*)::INTEGER
+                FROM theme_issues ti
+                JOIN cached_issues ci ON ti.issue_id = ci.id
+                WHERE ti.theme_id = dt.id AND ci.state = 'open'
+            ) as issue_count,
+            dt.trend,
+            dt.confidence,
+            dt.detected_at,
+            dt.updated_at
+        FROM detected_themes dt
+        WHERE dt.repo_id = $1
         ORDER BY issue_count DESC NULLS LAST
         "#,
         repo_id
@@ -28,7 +47,12 @@ pub async fn list_themes(
     .fetch_all(&db)
     .await?;
 
-    let theme_infos: Vec<ThemeInfo> = themes.into_iter().map(ThemeInfo::from).collect();
+    // Filter out themes with 0 open issues
+    let theme_infos: Vec<ThemeInfo> = themes
+        .into_iter()
+        .filter(|t| t.issue_count.unwrap_or(0) > 0)
+        .map(ThemeInfo::from)
+        .collect();
 
     Ok(Json(theme_infos))
 }
@@ -72,7 +96,7 @@ pub async fn get_theme(
     }))
 }
 
-/// GET /themes/:theme_id/issues - Get issues for a theme
+/// GET /themes/:theme_id/issues - Get open issues for a theme
 pub async fn get_theme_issues(
     State(state): State<AppState>,
     Path(theme_id): Path<i64>,
@@ -82,6 +106,7 @@ pub async fn get_theme_issues(
         .await
         .ok_or_else(|| AppError::internal("Database unavailable".to_string()))?;
 
+    // Only return open issues - closed issues don't need attention
     let rows = sqlx::query_as!(
         IssueInfoRow,
         r#"
@@ -107,7 +132,7 @@ pub async fn get_theme_issues(
             ci.ai_analyzed_at
         FROM cached_issues ci
         JOIN theme_issues ti ON ci.id = ti.issue_id
-        WHERE ti.theme_id = $1
+        WHERE ti.theme_id = $1 AND ci.state = 'open'
         ORDER BY ti.relevance_score DESC NULLS LAST, ci.github_updated_at DESC
         "#,
         theme_id

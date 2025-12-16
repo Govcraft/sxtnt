@@ -53,9 +53,7 @@ export {
   type ThemeDetailPageProps,
   type ThemeDetailPageSkeletonProps,
   type ThemeIssue,
-  type EnterpriseUser,
   type RelatedTheme,
-  type Goal,
   type TrendDataPoint,
 } from "./theme-detail-page";
 

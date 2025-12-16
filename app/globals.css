@@ -19,8 +19,8 @@
 /* Tailwind Theme Extensions */
 @theme {
     /* Font Feature Settings (Catalyst recommendation for Inter font) */
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, 'Fira Code', monospace;
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
     --font-sans--font-feature-settings: "cv11";
 
     /* Skeleton Animation Keyframes */

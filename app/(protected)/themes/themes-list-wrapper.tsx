@@ -30,8 +30,8 @@ export interface ThemeData {
 
 interface Props {
   themes: ThemeData[]
-  repositoryOwner: string
-  repositoryName: string
+  /** Whether the repo has no open issues (all caught up) */
+  hasNoOpenIssues?: boolean
 }
 
 // =============================================================================
@@ -40,8 +40,7 @@ interface Props {
 
 export function ThemesListWrapper({
   themes: rawThemes,
-  repositoryOwner,
-  repositoryName,
+  hasNoOpenIssues = false,
 }: Props) {
   const router = useRouter()
 
@@ -98,6 +97,10 @@ export function ThemesListWrapper({
     window.open('https://github.com/rodzilla/sxtnt#themes', '_blank')
   }, [])
 
+  const handleViewClosedIssues = useCallback(() => {
+    router.push('/issues?state=closed')
+  }, [router])
+
   return (
     <ThemeListPage
       className="h-full"
@@ -112,7 +115,9 @@ export function ThemesListWrapper({
       onSearchChange={handleSearchChange}
       onConnectRepo={handleConnectRepo}
       onLearnMore={handleLearnMore}
-      isFirstTimeUser={rawThemes.length === 0}
+      onViewClosedIssues={handleViewClosedIssues}
+      isFirstTimeUser={rawThemes.length === 0 && !hasNoOpenIssues}
+      hasNoOpenIssues={hasNoOpenIssues}
     />
   )
 }

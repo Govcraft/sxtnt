@@ -12,7 +12,7 @@ issuer = "sxtnt"
 audience = "sxtnt-api"
 
 [database]
-url = "postgres://localhost/sxtnt"
+url = "postgres://sxtnt:sxtnt@localhost/sxtnt"
 max_connections = 50
 min_connections = 5
 connection_timeout_secs = 30

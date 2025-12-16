@@ -79,8 +79,12 @@ export interface ThemeListPageProps extends React.HTMLAttributes<HTMLDivElement>
   onConnectRepo?: () => void
   /** Learn more handler (for empty state) */
   onLearnMore?: () => void
+  /** View closed issues handler (for all caught up state) */
+  onViewClosedIssues?: () => void
   /** Whether this is a first-time user */
   isFirstTimeUser?: boolean
+  /** Whether the repo has no open issues (all caught up) */
+  hasNoOpenIssues?: boolean
   /** Max items to show before "Load more" (0 = no limit) */
   maxItems?: number
   /** Load more handler */
@@ -192,7 +196,9 @@ export function ThemeListPage({
   onSearchChange,
   onConnectRepo,
   onLearnMore,
+  onViewClosedIssues,
   isFirstTimeUser = false,
+  hasNoOpenIssues = false,
   maxItems = 0,
   onLoadMore,
   hasMore = false,
@@ -385,8 +391,10 @@ export function ThemeListPage({
       {isTabEmpty && (
         <ThemesEmpty
           isFirstTime={isFirstTimeUser && currentTab === 'active'}
+          hasNoOpenIssues={hasNoOpenIssues && currentTab === 'active'}
           onConnectRepo={onConnectRepo}
           onLearnMore={onLearnMore}
+          onViewClosedIssues={onViewClosedIssues}
         />
       )}
 

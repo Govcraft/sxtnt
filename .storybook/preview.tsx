@@ -42,9 +42,9 @@ const preview: Preview = {
 
       return (
         <div
-          className={`flex min-h-screen w-full flex-col bg-white dark:bg-zinc-900 ${isFullscreen ? "" : "p-4"}`}
+          className={`flex min-h-screen w-full flex-col ${isFullscreen ? "" : "p-4"}`}
         >
-          <div className="m-auto">
+          <div className="h-screen m-auto bg-red-400">
             <Story />
           </div>
         </div>

@@ -51,6 +51,7 @@ function toIssueForTheme(issue: IssueInfo): IssueForTheme {
     number: issue.issue_number,
     title: issue.title,
     reactions: issue.reactions_total,
+    comments: issue.comment_count,
     status: issue.state as 'open' | 'closed',
   }
 }
@@ -64,8 +65,6 @@ export default async function ThemeDetailPage({ params }: Props) {
   if (!currentRepo) {
     redirect('/dashboard')
   }
-
-  const [owner, repo] = currentRepo.split('/')
 
   // Get tracked repositories to find the backend repo ID
   const trackedRepos = await getTrackedRepositories()
@@ -104,8 +103,6 @@ export default async function ThemeDetailPage({ params }: Props) {
       theme={themeData}
       issues={themeIssues}
       relatedThemes={relatedThemes}
-      repositoryOwner={owner}
-      repositoryName={repo}
     />
   )
 }
