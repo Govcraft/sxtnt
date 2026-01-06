@@ -1,62 +1,32 @@
 /**
  * Roadmap Page
- * Server component that displays goals and releases
+ * Server component that fetches goals from the backend and displays them
  */
 
 import '@/types/session'
 
 import { auth } from '@/lib/auth'
 import { redirect } from 'next/navigation'
-import { getCurrentRepository } from '@/app/actions/repository'
+import { getCurrentRepository, getTrackedRepositories } from '@/app/actions/repository'
+import { api, type GoalInfo } from '@/lib/api'
 import { RoadmapWrapper, type GoalData } from './roadmap-wrapper'
 import { GoalsEmpty } from '@/src/components/molecules/empty-state'
-import type { GoalStatus } from '@/src/components/molecules/goal-card'
 
-// Mock goals for demonstration
-function generateMockGoals(repoName: string): GoalData[] {
-  const statuses: GoalStatus[] = ['planned', 'in_progress', 'completed', 'deferred']
-  const goalTemplates = [
-    {
-      title: 'Improve Performance',
-      description: 'Optimize application performance by reducing load times and improving responsiveness.',
-      targetRelease: 'v1.2',
-    },
-    {
-      title: 'Mobile Responsiveness',
-      description: 'Ensure all pages and components work properly on mobile devices.',
-      targetRelease: 'v1.1',
-    },
-    {
-      title: 'API Documentation',
-      description: 'Create comprehensive API documentation for all public endpoints.',
-    },
-    {
-      title: 'User Authentication Improvements',
-      description: 'Add support for OAuth providers and improve session management.',
-      targetRelease: 'v2.0',
-    },
-    {
-      title: 'Dark Mode Support',
-      description: 'Implement dark mode theme across all application components.',
-      targetRelease: 'v1.3',
-    },
-    {
-      title: 'Accessibility Audit',
-      description: 'Review and fix accessibility issues to meet WCAG 2.1 AA standards.',
-    },
-  ]
-
-  return goalTemplates.map((template, index) => ({
-    id: `goal-${index + 1}`,
-    title: template.title,
-    description: template.description,
-    status: statuses[index % statuses.length],
-    progress: Math.floor(Math.random() * 100),
-    linkedIssueCount: Math.floor(Math.random() * 10) + 1,
-    linkedPrCount: Math.floor(Math.random() * 5),
-    blockerMessage: index === 1 ? 'Waiting for design review' : undefined,
-    targetRelease: template.targetRelease,
-  }))
+/**
+ * Transform backend GoalInfo to GoalData format for the UI
+ */
+function toGoalData(goal: GoalInfo): GoalData {
+  return {
+    id: goal.id.toString(),
+    title: goal.title,
+    description: goal.description || undefined,
+    status: goal.status,
+    progress: goal.progress,
+    linkedIssueCount: goal.linked_issue_count,
+    linkedPrCount: goal.linked_pr_count,
+    targetRelease: goal.target_release || undefined,
+    // blockerMessage would come from AI analysis in the future
+  }
 }
 
 export default async function RoadmapPage() {
@@ -72,16 +42,36 @@ export default async function RoadmapPage() {
     )
   }
 
-  const [owner, repo] = currentRepo.split('/')
+  // Get tracked repositories to find the backend repo ID
+  const trackedRepos = await getTrackedRepositories()
+  const trackedRepo = trackedRepos.find((r) => r.full_name === currentRepo)
 
-  // Generate mock goals (in real app, would fetch from database)
-  const goals = generateMockGoals(repo)
+  // If the repo isn't tracked in the backend yet, show empty state
+  if (!trackedRepo) {
+    return (
+      <div className="flex h-full items-center justify-center p-6 lg:p-8">
+        <div className="text-center">
+          <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+            Repository not synced
+          </h2>
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            This repository needs to be synced before viewing the roadmap.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // Fetch goals from backend
+  const backendGoals = await api.listGoals(trackedRepo.id)
+
+  // Transform to GoalData format
+  const goals = backendGoals.map(toGoalData)
 
   return (
     <RoadmapWrapper
       goals={goals}
-      repositoryOwner={owner}
-      repositoryName={repo}
+      repoId={trackedRepo.id}
     />
   )
 }

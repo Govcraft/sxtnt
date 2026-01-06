@@ -130,6 +130,25 @@ async fn main() -> anyhow::Result<()> {
                     "/repositories/{repo_id}/analyze",
                     post(handlers::sync::trigger_repo_analysis),
                 )
+                // Goals (Roadmap)
+                .route(
+                    "/repositories/{repo_id}/goals",
+                    get(handlers::goals::list_goals).post(handlers::goals::create_goal),
+                )
+                .route(
+                    "/goals/{goal_id}",
+                    get(handlers::goals::get_goal)
+                        .patch(handlers::goals::update_goal)
+                        .delete(handlers::goals::delete_goal),
+                )
+                .route(
+                    "/goals/{goal_id}/issues",
+                    get(handlers::goals::get_goal_issues).post(handlers::goals::link_issues),
+                )
+                .route(
+                    "/goals/{goal_id}/issues/{issue_id}",
+                    delete(handlers::goals::unlink_issue),
+                )
                 // Add Services extension for custom services (AI, background worker)
                 .layer(Extension(services.clone()))
         })

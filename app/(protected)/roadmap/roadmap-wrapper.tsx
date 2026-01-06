@@ -5,7 +5,7 @@
 
 'use client'
 
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   RoadmapPage,
@@ -15,6 +15,7 @@ import {
   type RoadmapViewMode,
 } from '@/src/components/organisms/roadmap-page'
 import type { GoalStatus } from '@/src/components/molecules/goal-card'
+import { api } from '@/lib/api'
 
 // =============================================================================
 // Types
@@ -23,7 +24,7 @@ import type { GoalStatus } from '@/src/components/molecules/goal-card'
 export interface GoalData {
   id: string
   title: string
-  description: string
+  description?: string
   status: GoalStatus
   progress: number
   linkedIssueCount: number
@@ -34,8 +35,7 @@ export interface GoalData {
 
 interface Props {
   goals: GoalData[]
-  repositoryOwner: string
-  repositoryName: string
+  repoId: number
 }
 
 // =============================================================================
@@ -44,10 +44,10 @@ interface Props {
 
 export function RoadmapWrapper({
   goals: rawGoals,
-  repositoryOwner,
-  repositoryName,
+  repoId,
 }: Props) {
   const router = useRouter()
+  const [isPending, startTransition] = useTransition()
 
   // State
   const [activeTab, setActiveTab] = useState<'goals' | 'releases'>('goals')
@@ -63,15 +63,15 @@ export function RoadmapWrapper({
       .map((goal) => ({
         id: goal.id,
         title: goal.title,
-        description: goal.description,
+        description: goal.description || '',
         status: goal.status,
         progress: goal.progress,
         linkedIssueCount: goal.linkedIssueCount,
         linkedPrCount: goal.linkedPrCount,
         blockerMessage: goal.blockerMessage,
         targetRelease: goal.targetRelease,
-        createdAt: new Date(), // Mock
-        lastActivityAt: new Date(), // Mock
+        createdAt: new Date(),
+        lastActivityAt: new Date(),
       }))
   }, [rawGoals, showArchived])
 
@@ -81,15 +81,35 @@ export function RoadmapWrapper({
   }, [])
 
   const handleGoalClick = useCallback((goal: Goal) => {
-    // Goals are visual roadmap items - clicking shows details via modal or expands card
-    // Since we don't have a goal detail page, we'll show an alert with details
-    alert(`Goal: ${goal.title}\n\nDescription: ${goal.description}\nProgress: ${goal.progress}%\nStatus: ${goal.status}`)
+    // TODO: Open goal detail modal or navigate to goal detail page
+    // For now, show basic info
+    alert(`Goal: ${goal.title}\n\nDescription: ${goal.description}\nProgress: ${goal.progress}%\nStatus: ${goal.status}\nLinked Issues: ${goal.linkedIssueCount}`)
   }, [])
 
-  const handleNewGoal = useCallback(() => {
-    // Goals require a database to persist - for now show coming soon message
-    alert('Goal creation coming soon! Goals will be stored in a database in a future update.')
-  }, [])
+  const handleNewGoal = useCallback(async () => {
+    const title = prompt('Enter goal title:')
+    if (!title) return
+
+    const description = prompt('Enter goal description (optional):') || undefined
+    const targetRelease = prompt('Enter target release (optional, e.g., v1.2):') || undefined
+
+    try {
+      await api.createGoal(repoId, {
+        title,
+        description,
+        target_release: targetRelease,
+        status: 'planned',
+      })
+
+      // Refresh the page to show the new goal
+      startTransition(() => {
+        router.refresh()
+      })
+    } catch (error) {
+      console.error('Failed to create goal:', error)
+      alert('Failed to create goal. Please try again.')
+    }
+  }, [repoId, router])
 
   const handleSortChange = useCallback((sort: GoalSortOption) => {
     setSortBy(sort)
@@ -120,6 +140,7 @@ export function RoadmapWrapper({
       filterBy={filterBy}
       viewMode={viewMode}
       showArchived={showArchived}
+      loading={isPending}
       onTabChange={handleTabChange}
       onGoalClick={handleGoalClick}
       onNewGoal={handleNewGoal}

@@ -135,6 +135,33 @@ export interface LivingSummary {
   generated_at: string
 }
 
+export interface GoalInfo {
+  id: number
+  title: string
+  description: string | null
+  status: 'planned' | 'in_progress' | 'completed' | 'deferred'
+  target_release: string | null
+  linked_issue_count: number
+  linked_pr_count: number
+  progress: number
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateGoalRequest {
+  title: string
+  description?: string
+  status?: 'planned' | 'in_progress' | 'completed' | 'deferred'
+  target_release?: string
+}
+
+export interface UpdateGoalRequest {
+  title?: string
+  description?: string
+  status?: 'planned' | 'in_progress' | 'completed' | 'deferred'
+  target_release?: string
+}
+
 // API Client
 export const api = {
   // Auth
@@ -255,5 +282,49 @@ export const api = {
     repoId: number
   ): Promise<{ issues_queued: number }> {
     return fetchAPI(`/api/v1/repositories/${repoId}/analyze`, { method: 'POST' })
+  },
+
+  // Goals (Roadmap)
+  async listGoals(repoId: number): Promise<GoalInfo[]> {
+    return fetchAPI(`/api/v1/repositories/${repoId}/goals`)
+  },
+
+  async getGoal(goalId: number): Promise<GoalInfo> {
+    return fetchAPI(`/api/v1/goals/${goalId}`)
+  },
+
+  async createGoal(repoId: number, data: CreateGoalRequest): Promise<GoalInfo> {
+    return fetchAPI(`/api/v1/repositories/${repoId}/goals`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
+  },
+
+  async updateGoal(goalId: number, data: UpdateGoalRequest): Promise<GoalInfo> {
+    return fetchAPI(`/api/v1/goals/${goalId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    })
+  },
+
+  async deleteGoal(goalId: number): Promise<void> {
+    return fetchAPI(`/api/v1/goals/${goalId}`, { method: 'DELETE' })
+  },
+
+  async getGoalIssues(goalId: number): Promise<IssueInfo[]> {
+    return fetchAPI(`/api/v1/goals/${goalId}/issues`)
+  },
+
+  async linkIssuesToGoal(goalId: number, issueIds: number[]): Promise<void> {
+    return fetchAPI(`/api/v1/goals/${goalId}/issues`, {
+      method: 'POST',
+      body: JSON.stringify({ issue_ids: issueIds }),
+    })
+  },
+
+  async unlinkIssueFromGoal(goalId: number, issueId: number): Promise<void> {
+    return fetchAPI(`/api/v1/goals/${goalId}/issues/${issueId}`, {
+      method: 'DELETE',
+    })
   },
 }
